@@ -135,7 +135,19 @@ export default function Home() {
 
       if (error) throw error;
 
-      setFriendsMonthlyFavs(data || []);
+      const { data: friendProfiles, error: profilesError } = await supabase
+        .from('users')
+        .select('id,username')
+        .in('id', friendIds);
+      if (profilesError) throw profilesError;
+
+      const usernamesById = new Map(
+        (friendProfiles || []).map((profile: any) => [profile.id, profile.username || 'User'])
+      );
+      setFriendsMonthlyFavs((data || []).map((favorite: any) => ({
+        ...favorite,
+        username: usernamesById.get(favorite.user_id) || 'User',
+      })));
     } catch (error) {
       console.log('Public Monthly Favs failed:', error);
       setFriendsMonthlyFavs([]);
@@ -225,14 +237,32 @@ export default function Home() {
             if (!notificationCountError && active) setUnreadNotificationCount(count || 0);
           }
 
-          if (profileRaw) {
-            const profile = JSON.parse(profileRaw);
-            setDisplayName(profile.username || '');
-          } else if (user?.user_metadata?.username) {
-            setDisplayName(user.user_metadata.username);
-          } else {
-            setDisplayName('');
+          let savedUsername = '';
+          if (user?.id) {
+            const { data: ownProfile, error: ownProfileError } = await supabase
+              .from('users')
+              .select('username')
+              .eq('id', user.id)
+              .maybeSingle();
+            if (ownProfileError) {
+              console.log('Could not refresh current username:', ownProfileError);
+            } else {
+              savedUsername = ownProfile?.username?.trim() || '';
+            }
           }
+
+          let cachedUsername = '';
+          try {
+            cachedUsername = profileRaw ? JSON.parse(profileRaw)?.username || '' : '';
+          } catch {
+            cachedUsername = '';
+          }
+          setDisplayName(
+            savedUsername ||
+            user?.user_metadata?.username ||
+            cachedUsername ||
+            ''
+          );
 
           await loadPublicMonthlyFavs(user?.id || null);
         } catch (error) {
