@@ -1040,6 +1040,21 @@ if (Array.isArray(sourceAlbums)) {
               ))}
             </View>
 
+            <View style={{ marginTop: 18, marginBottom: 6 }}>
+              <Text style={[styles.settingsLabel, { letterSpacing: 1.2 }]}>ARCHIVES</Text>
+            </View>
+
+            <TouchableOpacity
+              style={styles.sheetOption}
+              onPress={() => {
+                setShowSettings(false);
+                router.push('/monthly-favs-archive' as any);
+              }}
+            >
+              <Text style={styles.sheetOptionText}>Monthly Favs Archive</Text>
+              <Text style={{ color: '#777', fontSize: 18 }}>›</Text>
+            </TouchableOpacity>
+
             <TouchableOpacity
               style={styles.sheetOption}
               onPress={() => {
