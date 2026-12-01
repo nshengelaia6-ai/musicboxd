@@ -751,10 +751,6 @@ export default function Home() {
 
                 {favorite ? (
                   <>
-                    <Text style={styles.favUser} numberOfLines={1}>
-                      {displayName || 'You'}
-                    </Text>
-
                     <Text style={styles.favSongName} numberOfLines={1}>
                       {favorite.name}
                     </Text>
@@ -962,7 +958,7 @@ export default function Home() {
                           <Text style={{ color: '#39434B', fontSize: 13 }}>★</Text>
                           {fill > 0 ? (
                             <View style={{ position: 'absolute', left: 0, top: 0, width: `${fill * 100}%`, overflow: 'hidden' }}>
-                              <Text style={{ color: '#00E054', fontSize: 13 }}>★</Text>
+                              <Text style={{ color: '#B0B8BF', fontSize: 13 }}>★</Text>
                             </View>
                           ) : null}
                         </View>
