@@ -39,6 +39,10 @@ export default function RootLayout() {
             options={{ headerShown: false, presentation: 'modal' }}
           />
           <Stack.Screen
+            name="monthly-favs-archive"
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen
             name="artist/[id]"
             options={{ headerShown: false }}
           />
