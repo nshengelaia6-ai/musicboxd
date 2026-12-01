@@ -4,25 +4,12 @@ import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 
-function Stars({ count, color }: { count: number; color: string }) {
-  const starSize = 10;
+function Stars({ count }: { count: number }) {
+  const safeCount = Math.max(0, Math.min(5, Number(count) || 0));
   return (
-    <View style={{ flexDirection: 'row', marginTop: 2 }}>
-      {[1, 2, 3, 4, 5].map((s) => {
-        const filled = count >= s;
-        const half = !filled && count >= s - 0.5;
-        return (
-          <View key={s} style={{ width: starSize, height: starSize }}>
-            <Text style={{ fontSize: starSize, color: '#555', position: 'absolute' }}>★</Text>
-            {(filled || half) && (
-              <View style={{ overflow: 'hidden', width: filled ? starSize : starSize / 2, position: 'absolute' }}>
-                <Text style={{ fontSize: starSize, color }}>★</Text>
-              </View>
-            )}
-          </View>
-        );
-      })}
-    </View>
+    <Text style={{ color: '#FFC2D4', fontSize: 10, marginTop: 2 }}>
+      {'★'.repeat(Math.floor(safeCount))}{safeCount % 1 ? '½' : ''}
+    </Text>
   );
 }
 
@@ -111,7 +98,7 @@ export default function SongsScreen() {
                   {item.cover
                     ? <Image source={{ uri: item.cover }} style={styles.gridCover} />
                     : <View style={[styles.gridCover, { backgroundColor: '#2a2a2a' }]} />}
-                  {item.rating ? <Stars count={item.rating} color={accentColor} /> : null}
+                  {item.rating ? <Stars count={item.rating} /> : null}
                   <Text style={styles.gridTitle} numberOfLines={1}>{item.name}</Text>
                 </TouchableOpacity>
               ))}
