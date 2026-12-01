@@ -40,7 +40,9 @@ export default function Profile() {
 
   const [editAvatar, setEditAvatar] = useState<string | null>(null);
   const [avatar, setAvatar] = useState<string | null>(null);
-  const [pendingAvatar, setPendingAvatar] = useState<{ base64: string; mimeType: string } | null>(null);
+  const [pendingAvatar, setPendingAvatar] = useState<{ uri: string; base64: string | null; mimeType: string } | null>(null);
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const [saveProfileError, setSaveProfileError] = useState<string | null>(null);
 
   const [favoriteAlbums, setFavoriteAlbums] =
     useState<(any | null)[]>([...EMPTY_ALBUMS]);
@@ -373,13 +375,11 @@ if (Array.isArray(sourceAlbums)) {
 
     if (!result.canceled) {
       const asset = result.assets[0];
-      if (!asset.base64) {
-        Alert.alert('Could not select photo', 'Please choose another image.');
-        return;
-      }
       setEditAvatar(asset.uri);
+      setSaveProfileError(null);
       setPendingAvatar({
-        base64: asset.base64,
+        uri: asset.uri,
+        base64: asset.base64 ?? null,
         mimeType: asset.mimeType || 'image/jpeg',
       });
     }
@@ -411,9 +411,12 @@ if (Array.isArray(sourceAlbums)) {
     const cleanUsername = editUsername.trim();
 
     if (!cleanUsername) {
-      Alert.alert('Username required', 'Please enter a username.');
+      setSaveProfileError('Please enter a username before saving.');
       return;
     }
+
+    setIsSavingProfile(true);
+    setSaveProfileError(null);
 
     try {
       const { data: { user }, error: userError } = await supabase.auth.getUser();
@@ -425,16 +428,28 @@ if (Array.isArray(sourceAlbums)) {
 
       // Upload a newly selected photo to the shared Supabase Storage bucket.
       if (pendingAvatar) {
-        const binary = globalThis.atob(pendingAvatar.base64);
-        const bytes = new Uint8Array(binary.length);
-        for (let i = 0; i < binary.length; i += 1) {
-          bytes[i] = binary.charCodeAt(i);
+        let uploadBody: Blob | ArrayBuffer;
+        if (pendingAvatar.uri.startsWith('blob:') || pendingAvatar.uri.startsWith('data:')) {
+          const imageResponse = await fetch(pendingAvatar.uri);
+          if (!imageResponse.ok) {
+            throw new Error('Could not read the selected photo. Please choose it again.');
+          }
+          uploadBody = await imageResponse.blob();
+        } else if (pendingAvatar.base64) {
+          const binary = globalThis.atob(pendingAvatar.base64);
+          const bytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i += 1) {
+            bytes[i] = binary.charCodeAt(i);
+          }
+          uploadBody = bytes.buffer as ArrayBuffer;
+        } else {
+          throw new Error('The selected photo could not be read. Please choose it again.');
         }
         const extension = pendingAvatar.mimeType.split('/')[1]?.replace('jpeg', 'jpg') || 'jpg';
         const filePath = `${user.id}/${Date.now()}.${extension}`;
         const { error: uploadError } = await supabase.storage
           .from('avatars')
-          .upload(filePath, bytes.buffer as ArrayBuffer, {
+          .upload(filePath, uploadBody, {
             contentType: pendingAvatar.mimeType,
             cacheControl: '3600',
             upsert: false,
@@ -522,10 +537,9 @@ if (Array.isArray(sourceAlbums)) {
 
     } catch (error) {
       console.error('Could not save profile:', error);
-      Alert.alert(
-        'Could not save profile',
-        error instanceof Error ? error.message : 'Please try again.'
-      );
+      setSaveProfileError(error instanceof Error ? error.message : 'Could not save profile. Please try again.');
+    } finally {
+      setIsSavingProfile(false);
     }
   }
 
@@ -570,6 +584,7 @@ if (Array.isArray(sourceAlbums)) {
     setEditBio(bio);
     setEditAvatar(avatar);
     setPendingAvatar(null);
+    setSaveProfileError(null);
     setDraftFavoriteAlbums([...favoriteAlbums]);
     setShowSettings(true);
   }
@@ -981,14 +996,19 @@ if (Array.isArray(sourceAlbums)) {
               <Text style={styles.sheetOptionText}>Customize</Text>
             </TouchableOpacity>
 
+            {saveProfileError ? (
+              <Text style={styles.saveErrorText}>{saveProfileError}</Text>
+            ) : null}
+
             <TouchableOpacity
               style={[
                 styles.saveBtn,
-                { backgroundColor: accentColor },
+                { backgroundColor: accentColor, opacity: isSavingProfile ? 0.65 : 1 },
               ]}
               onPress={saveProfile}
+              disabled={isSavingProfile}
             >
-              <Text style={styles.saveBtnText}>Save Changes</Text>
+              <Text style={styles.saveBtnText}>{isSavingProfile ? 'Saving...' : 'Save Changes'}</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -1227,6 +1247,13 @@ const styles = StyleSheet.create({
     color: '#000',
     fontSize: 16,
     fontWeight: 'bold',
+  },
+  saveErrorText: {
+    color: '#ff7777',
+    fontSize: 13,
+    lineHeight: 18,
+    marginTop: 14,
+    textAlign: 'center',
   },
   logoutBtn: {
     paddingVertical: 14,
