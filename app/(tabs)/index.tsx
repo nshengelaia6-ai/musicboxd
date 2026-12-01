@@ -974,16 +974,9 @@ export default function Home() {
                 </Text>
 
                 {Number(item.rating) > 0 ? (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
-                    {Array.from({ length: 5 }, (_, index) => {
-                      const fill = Math.max(0, Math.min(1, Number(item.rating) - index));
-                      return (
-                        <View key={index} style={{ position: 'relative', marginRight: 2 }}>
-                          <Text style={{ color: '#39434B', fontSize: 13 }}>★</Text>
-                          {fill > 0 ? (
-                            <View style={{ position: 'absolute', left: 0, top: 0, width: `${fill * 100}%`, overflow: 'hidden' }}>
-                              <Text style={{ color: '#B0B8BF', fontSize: 13 }}>★</Text>
-                            </View>
+                  <Text style={{ color: '#FFC2D4', fontSize: 13, marginTop: 2 }}>
+                    {'★'.repeat(Math.floor(Math.min(5, Number(item.rating))))}{Number(item.rating) % 1 ? '½' : ''}
+                  </Text>
                           ) : null}
                         </View>
                       );
