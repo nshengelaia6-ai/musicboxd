@@ -319,15 +319,9 @@ export default function Activity() {
           {!!subtitle && <Text style={styles.subtitle}>{String(subtitle)}</Text>}
           {Number(item.rating) > 0 && (
             <View style={styles.ratingStars}>
-              {Array.from({ length: 5 }, (_, index) => (
-                <Text
-                  key={index}
-                  style={[
-                    styles.ratingStar,
-                    Number(item.rating) >= index + 1 && styles.ratingStarActive,
-                  ]}
-                >
-                  ★
+              {Array.from({ length: Math.ceil(Math.min(5, Number(item.rating))) }, (_, index) => (
+                <Text key={index} style={styles.ratingStar}>
+                  {Number(item.rating) - index >= 1 ? '★' : '½'}
                 </Text>
               ))}
             </View>
@@ -441,8 +435,7 @@ const styles = StyleSheet.create({
   song: { color: '#00b4d8', fontWeight: '600' },
   subtitle: { color: '#999', fontSize: 12, marginTop: 3 },
   ratingStars: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
-  ratingStar: { color: '#555', fontSize: 15, marginRight: 2 },
-  ratingStarActive: { color: '#ffc2d4' },
+  ratingStar: { color: '#FFC2D4', fontSize: 15, marginRight: 2 },
   comment: { color: '#bbb', fontSize: 12, lineHeight: 18, marginTop: 5 },
   time: { color: '#666', fontSize: 11, marginTop: 5 },
   emptyState: { alignItems: 'center', paddingHorizontal: 24 },
