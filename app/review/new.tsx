@@ -417,7 +417,7 @@ const styles = StyleSheet.create({
   label: { color: '#ccc', fontSize: 16 },
   date: { color: '#fff', fontSize: 15 },
   starsRow: { flexDirection: 'row', gap: STAR_GAP },
-  starEmpty: { fontSize: 32, color: '#9BA7B2' },
-  starFilled: { fontSize: 32, color: '#00E054' },
+  starEmpty: { fontSize: 32, color: '#6B4C56' },
+  starFilled: { fontSize: 32, color: '#FFC2D4' },
   reviewInput: { color: '#fff', fontSize: 15, padding: 16, minHeight: 200, textAlignVertical: 'top' },
 });
