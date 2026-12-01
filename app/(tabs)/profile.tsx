@@ -803,21 +803,9 @@ if (Array.isArray(sourceAlbums)) {
 
                   <View style={styles.activityMeta}>
                     {Number(item.rating) > 0 && (
-                      <View style={styles.activityStars}>
-                        {Array.from({ length: 5 }, (_, starIndex) => {
-                          const fill = Math.max(0, Math.min(1, Number(item.rating) - starIndex));
-                          return (
-                            <View key={starIndex} style={styles.activityStarClip}>
-                              <Text style={styles.activityStarEmpty}>★</Text>
-                              {fill > 0 && (
-                                <View style={[styles.activityStarFill, { width: 12 * fill }]}>
-                                  <Text style={styles.activityStarActive}>★</Text>
-                                </View>
-                              )}
-                            </View>
-                          );
-                        })}
-                      </View>
+                      <Text style={styles.activityStars}>
+                        {'★'.repeat(Math.floor(Math.min(5, Number(item.rating))))}{Number(item.rating) % 1 ? '½' : ''}
+                      </Text>
                     )}
                     {item.isLiked && <Text style={styles.activityHeart}>♥</Text>}
                     {item.hasReview && (
@@ -1266,7 +1254,7 @@ const styles = StyleSheet.create({
     minHeight: 16,
     marginTop: 4,
   },
-  activityStars: { flexDirection: 'row', alignItems: 'center', gap: 0 },
+  activityStars: { color: '#FFC2D4', fontSize: 12, lineHeight: 14 },
   activityStarClip: { width: 12, height: 14, overflow: 'hidden' },
   activityStarEmpty: { color: '#555', fontSize: 12, lineHeight: 14, position: 'absolute' },
   activityStarFill: { height: 14, overflow: 'hidden' },
