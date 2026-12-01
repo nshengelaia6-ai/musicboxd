@@ -203,7 +203,7 @@ export default function DiaryScreen() {
                 <Text style={styles.name} numberOfLines={2}>{item.name}</Text>
                 {item.artist ? <Text style={styles.artist}>{item.artist}</Text> : null}
                 {item.rating ? (
-                  <Text style={[styles.rating, { color: '#9BA7B2' }]}>
+                  <Text style={styles.rating}>
                     {'\u2605'.repeat(Math.floor(item.rating))}{item.rating % 1 ? '\u00BD' : ''}
                   </Text>
                 ) : null}
@@ -242,7 +242,7 @@ const styles = StyleSheet.create({
   itemType: { color: '#777', fontSize: 9, fontWeight: 'bold', letterSpacing: 1.2, marginBottom: 3 },
   name: { color: '#fff', fontSize: 15, fontWeight: 'bold' },
   artist: { color: '#999', fontSize: 12, marginTop: 3 },
-  rating: { fontSize: 14, marginTop: 4 },
+  rating: { color: '#FFC2D4', fontSize: 14, marginTop: 4 },
   review: { color: '#bbb', fontSize: 12, lineHeight: 17, marginTop: 5 },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 30 },
   emptyTitle: { color: '#fff', fontSize: 18, fontWeight: 'bold' },
