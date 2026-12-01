@@ -351,7 +351,7 @@ export default function Home() {
         loadFriendActivityRows(friendIds),
         supabase
           .from('users')
-          .select('id,username')
+          .select('id,username,avatar_url')
           .in('id', friendIds),
       ]);
 
@@ -395,8 +395,10 @@ export default function Home() {
             '',
           users: {
             username: user?.username || 'User',
+            avatar_url: user?.avatar_url || null,
           },
           rating: activity.data?.rating ?? '',
+          liked: Boolean(activity.data?.liked || activity.data?.is_liked || Number(activity.data?.likes_count) > 0),
           review: typeof activity.data?.review === 'string' ? activity.data.review : '',
           created_at: activity.created_at,
         };
@@ -953,47 +955,38 @@ export default function Home() {
             keyExtractor={(item) => item.id}
             showsHorizontalScrollIndicator={false}
             renderItem={({ item }) => (
-              <TouchableOpacity style={styles.card} activeOpacity={0.8} onPress={() => openFriendTrack(item)}>
-                {item.cover_url ? (
-                  <Image
-                    source={{ uri: item.cover_url }}
-                    style={styles.cover}
-                  />
-                ) : (
-                  <View style={[styles.cover, styles.noCover]}>
-                    <Text style={styles.noCoverText}>♪</Text>
-                  </View>
-                )}
-
-                <Text style={styles.trackName} numberOfLines={1}>
-                  {item.item_name}
-                </Text>
-
-                <Text style={styles.artistName} numberOfLines={1}>
-                  {item.artist_name}
-                </Text>
-
+              <TouchableOpacity
+                style={styles.friendActivityCard}
+                activeOpacity={0.8}
+                onPress={() => openFriendTrack(item)}
+              >
+                <View style={styles.friendActivityHeader}>
+                  {item.users?.avatar_url ? (
+                    <Image source={{ uri: item.users.avatar_url }} style={styles.friendActivityAvatar} />
+                  ) : (
+                    <View style={[styles.friendActivityAvatar, styles.friendActivityAvatarFallback]}>
+                      <Text style={styles.friendActivityAvatarInitial}>
+                        {(item.users?.username || 'U').charAt(0).toUpperCase()}
+                      </Text>
+                    </View>
+                  )}
+                  <Text style={styles.friendActivityUsername} numberOfLines={1}>
+                    {item.users?.username || 'User'}
+                  </Text>
+                </View>
                 {Number(item.rating) > 0 ? (
-                  <Text style={{ color: '#FFC2D4', fontSize: 13, marginTop: 2 }}>
+                  <Text style={styles.friendActivityRating}>
                     {'★'.repeat(Math.floor(Math.min(5, Number(item.rating))))}{Number(item.rating) % 1 ? '½' : ''}
                   </Text>
-                          ) : null}
-                        </View>
-                      );
-                    })}
-                  </View>
                 ) : null}
+                {item.liked ? <Text style={styles.friendActivityLike}>♥</Text> : null}
                 {item.review?.trim() ? (
-                  <Text style={styles.reviewSnippet} numberOfLines={2}>
+                  <Text style={styles.friendActivityReview} numberOfLines={3}>
                     {item.review}
                   </Text>
                 ) : null}
-
-                <Text style={styles.friendName}>
-                  {item.users?.username}
-                </Text>
               </TouchableOpacity>
-            )}
+            )}}
           />
         )}
 
@@ -1468,6 +1461,57 @@ const styles = StyleSheet.create({
   noCoverText: {
     color: '#888',
     fontSize: 42,
+  },
+  friendActivityCard: {
+    width: 150,
+    minHeight: 76,
+    marginLeft: 12,
+    marginBottom: 8,
+    padding: 10,
+    borderRadius: 8,
+    backgroundColor: '#1A1F24',
+  },
+  friendActivityHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+  },
+  friendActivityAvatar: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#303840',
+  },
+  friendActivityAvatarFallback: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  friendActivityAvatarInitial: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  friendActivityUsername: {
+    flex: 1,
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  friendActivityRating: {
+    color: '#FFC2D4',
+    fontSize: 13,
+    marginTop: 7,
+  },
+  friendActivityLike: {
+    color: '#FF6B91',
+    fontSize: 14,
+    marginTop: 4,
+  },
+  friendActivityReview: {
+    color: '#B8BEC5',
+    fontSize: 11,
+    lineHeight: 15,
+    marginTop: 6,
   },
   card: {
     width: 112,
