@@ -954,9 +954,21 @@ export default function Home() {
                 </Text>
 
                 {Number(item.rating) > 0 ? (
-                  <Text style={styles.ratingText}>
-                    {'\u2605'} {Number(item.rating).toFixed(1)}
-                  </Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
+                    {Array.from({ length: 5 }, (_, index) => {
+                      const fill = Math.max(0, Math.min(1, Number(item.rating) - index));
+                      return (
+                        <View key={index} style={{ position: 'relative', marginRight: 2 }}>
+                          <Text style={{ color: '#39434B', fontSize: 13 }}>★</Text>
+                          {fill > 0 ? (
+                            <View style={{ position: 'absolute', left: 0, top: 0, width: `${fill * 100}%`, overflow: 'hidden' }}>
+                              <Text style={{ color: '#00E054', fontSize: 13 }}>★</Text>
+                            </View>
+                          ) : null}
+                        </View>
+                      );
+                    })}
+                  </View>
                 ) : null}
                 {item.review?.trim() ? (
                   <Text style={styles.reviewSnippet} numberOfLines={2}>
