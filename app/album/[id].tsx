@@ -751,7 +751,7 @@ export default function AlbumPage() {
                   <Text style={styles.ratingAverage}>
                     {albumRatingAverage > 0 ? albumRatingAverage.toFixed(1) : '—'}
                   </Text>
-                  <Text style={styles.ratingStars}>★★★★★</Text>
+                  <Text style={styles.ratingStars}>{'★'.repeat(Math.floor(Math.min(5, albumRatingAverage)))}{albumRatingAverage % 1 >= 0.5 ? '½' : ''}</Text>
                 </View>
               </View>
             </View>
@@ -829,11 +829,9 @@ export default function AlbumPage() {
                           : <View style={styles.friendStatusAvatarFallback}><Text style={styles.friendStatusInitial}>{(person.username || 'U').slice(0, 1).toUpperCase()}</Text></View>}
                         <View style={styles.friendAvatarMenu}><Text style={styles.friendAvatarMenuText}>≡</Text></View>
                       </View>
-                      <View style={styles.friendRatingStars}>
-                        {Array.from({ length: 5 }, (_, index) => (
-                          <Text key={index} style={[styles.friendRatingStar, (person.rating || 0) >= index + 0.5 && styles.friendRatingStarActive]}>★</Text>
-                        ))}
-                      </View>
+                      <Text style={styles.friendRatingStars}>
+                        {'★'.repeat(Math.floor(Math.min(5, Number(person.rating) || 0)))}{Number(person.rating) % 1 ? '½' : ''}
+                      </Text>
                     </TouchableOpacity>
                   ))}
                 </ScrollView>
@@ -1585,7 +1583,7 @@ const styles = StyleSheet.create({
   friendStatusInitial: { color: '#fff', fontSize: 23, fontWeight: '700' },
   friendAvatarMenu: { position: 'absolute', top: 0, right: 0, width: 23, height: 23, borderRadius: 12, backgroundColor: '#34404B', borderWidth: 2, borderColor: '#17191D', alignItems: 'center', justifyContent: 'center' },
   friendAvatarMenuText: { color: '#AAB4BF', fontSize: 15, lineHeight: 17, fontWeight: '700' },
-  friendRatingStars: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 4 },
+  friendRatingStars: { color: '#FFC2D4', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 4 },
   friendRatingStar: { color: '#53616D', fontSize: 13, lineHeight: 15 },
   friendRatingStarActive: { color: '#53616D' },
   reviewsSection: { marginTop: 6 },
@@ -1621,7 +1619,7 @@ const styles = StyleSheet.create({
   histogramBar: { width: '100%', backgroundColor: '#526575', borderTopLeftRadius: 1, borderTopRightRadius: 1 },
   ratingOverviewDetails: { width: 39, alignItems: 'flex-start', justifyContent: 'flex-end', paddingBottom: 0 },
   ratingAverage: { color: '#AAB4BF', fontSize: 14, lineHeight: 15, fontWeight: '400', fontVariant: ['tabular-nums'] },
-  ratingStars: { color: '#00C853', fontSize: 7, letterSpacing: 0, marginTop: 0 },
+  ratingStars: { color: '#FFC2D4', fontSize: 7, letterSpacing: 0, marginTop: 0 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
