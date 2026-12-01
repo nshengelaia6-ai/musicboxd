@@ -73,7 +73,7 @@ export default function StarRating({
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
-  star: { color: '#9BA7B2', textAlign: 'center' },
-  starActive: { color: '#00E054', textAlign: 'center' },
+  star: { color: '#6B4C56', textAlign: 'center' },
+  starActive: { color: '#FFC2D4', textAlign: 'center' },
 });
 
