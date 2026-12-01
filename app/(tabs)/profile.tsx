@@ -5,11 +5,13 @@ import { supabase } from '@/utils/supabase';
 import { flushPendingActivities } from '@/utils/activity';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
+import * as ImageManipulator from 'expo-image-manipulator';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Image,
+  PanResponder,
   Keyboard,
   Modal,
   Pressable,
@@ -43,6 +45,34 @@ export default function Profile() {
   const [pendingAvatar, setPendingAvatar] = useState<{ uri: string; base64: string | null; mimeType: string } | null>(null);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [saveProfileError, setSaveProfileError] = useState<string | null>(null);
+  const [cropImage, setCropImage] = useState<{ uri: string; width: number; height: number; mimeType: string } | null>(null);
+  const [cropZoom, setCropZoom] = useState(1);
+  const [cropOffset, setCropOffset] = useState({ x: 0, y: 0 });
+  const cropOffsetRef = useRef({ x: 0, y: 0 });
+  const cropDragStart = useRef({ x: 0, y: 0 });
+  const cropZoomRef = useRef(1);
+  const cropImageRef = useRef<{ uri: string; width: number; height: number; mimeType: string } | null>(null);
+  cropOffsetRef.current = cropOffset;
+  cropZoomRef.current = cropZoom;
+  cropImageRef.current = cropImage;
+  const cropPanResponder = useRef(PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onMoveShouldSetPanResponder: () => true,
+    onPanResponderGrant: () => {
+      cropDragStart.current = cropOffsetRef.current;
+    },
+    onPanResponderMove: (_, gesture) => {
+      const current = cropImageRef.current;
+      if (!current) return;
+      const base = Math.max(280 / current.width, 280 / current.height) * cropZoomRef.current;
+      const maxX = Math.max(0, (current.width * base - 280) / 2);
+      const maxY = Math.max(0, (current.height * base - 280) / 2);
+      setCropOffset({
+        x: Math.max(-maxX, Math.min(maxX, cropDragStart.current.x + gesture.dx)),
+        y: Math.max(-maxY, Math.min(maxY, cropDragStart.current.y + gesture.dy)),
+      });
+    },
+  })).current;
 
   const [favoriteAlbums, setFavoriteAlbums] =
     useState<(any | null)[]>([...EMPTY_ALBUMS]);
@@ -367,21 +397,55 @@ if (Array.isArray(sourceAlbums)) {
   async function pickImage() {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.8,
-      base64: true,
+      allowsEditing: false,
+      quality: 1,
     });
 
     if (!result.canceled) {
       const asset = result.assets[0];
-      setEditAvatar(asset.uri);
-      setSaveProfileError(null);
+      try {
+        const dimensions = await new Promise<{ width: number; height: number }>((resolve, reject) => {
+          Image.getSize(asset.uri, (width, height) => resolve({ width, height }), reject);
+        });
+        setCropImage({
+          uri: asset.uri,
+          width: dimensions.width,
+          height: dimensions.height,
+          mimeType: asset.mimeType || 'image/jpeg',
+        });
+        setCropZoom(1);
+        setCropOffset({ x: 0, y: 0 });
+        setSaveProfileError(null);
+      } catch (error) {
+        console.error('Could not open photo for cropping:', error);
+        setSaveProfileError('Could not open this photo. Please choose another one.');
+      }
+    }
+  }
+
+  async function applyAvatarCrop() {
+    if (!cropImage) return;
+    try {
+      const viewport = 280;
+      const scale = Math.max(viewport / cropImage.width, viewport / cropImage.height) * cropZoom;
+      const originX = Math.max(0, Math.min(cropImage.width - viewport / scale, (viewport / 2 - cropOffset.x - viewport / 2) / scale));
+      const originY = Math.max(0, Math.min(cropImage.height - viewport / scale, (viewport / 2 - cropOffset.y - viewport / 2) / scale));
+      const cropSize = Math.min(cropImage.width - originX, cropImage.height - originY, viewport / scale);
+      const result = await ImageManipulator.manipulateAsync(
+        cropImage.uri,
+        [{ crop: { originX: Math.round(originX), originY: Math.round(originY), width: Math.round(cropSize), height: Math.round(cropSize) } }, { resize: { width: 512, height: 512 } }],
+        { compress: 0.88, format: ImageManipulator.SaveFormat.JPEG, base64: true }
+      );
+      setEditAvatar(result.uri);
       setPendingAvatar({
-        uri: asset.uri,
-        base64: asset.base64 ?? null,
-        mimeType: asset.mimeType || 'image/jpeg',
+        uri: result.uri,
+        base64: result.base64 ?? null,
+        mimeType: 'image/jpeg',
       });
+      setCropImage(null);
+    } catch (error) {
+      console.error('Could not crop profile photo:', error);
+      setSaveProfileError(error instanceof Error ? error.message : 'Could not crop this photo. Please try again.');
     }
   }
 
@@ -1027,6 +1091,46 @@ if (Array.isArray(sourceAlbums)) {
           </ScrollView>
         </View>
       </Modal>
+
+      <Modal visible={!!cropImage} transparent animationType="fade" onRequestClose={() => setCropImage(null)}>
+        <View style={styles.cropOverlay}>
+          <View style={styles.cropPanel}>
+            <Text style={styles.cropTitle}>Adjust Profile Photo</Text>
+            <Text style={styles.cropHint}>Drag the photo to position it inside the circle</Text>
+            {cropImage && (
+              <View style={styles.cropViewport} {...cropPanResponder.panHandlers}>
+                <Image
+                  source={{ uri: cropImage.uri }}
+                  style={{
+                    position: 'absolute',
+                    width: cropImage.width * Math.max(280 / cropImage.width, 280 / cropImage.height) * cropZoom,
+                    height: cropImage.height * Math.max(280 / cropImage.width, 280 / cropImage.height) * cropZoom,
+                    left: (280 - cropImage.width * Math.max(280 / cropImage.width, 280 / cropImage.height) * cropZoom) / 2 + cropOffset.x,
+                    top: (280 - cropImage.height * Math.max(280 / cropImage.width, 280 / cropImage.height) * cropZoom) / 2 + cropOffset.y,
+                  }}
+                  resizeMode="stretch"
+                />
+                <View pointerEvents="none" style={styles.cropCircleFrame} />
+              </View>
+            )}
+            <View style={styles.cropZoomRow}>
+              <TouchableOpacity style={styles.cropZoomButton} onPress={() => setCropZoom((value) => Math.max(1, Number((value - 0.15).toFixed(2))))}>
+                <Text style={styles.cropZoomText}>−</Text>
+              </TouchableOpacity>
+              <Text style={styles.cropZoomLabel}>Zoom</Text>
+              <TouchableOpacity style={styles.cropZoomButton} onPress={() => setCropZoom((value) => Math.min(3, Number((value + 0.15).toFixed(2))))}>
+                <Text style={styles.cropZoomText}>+</Text>
+              </TouchableOpacity>
+            </View>
+            <TouchableOpacity style={[styles.cropApplyButton, { backgroundColor: accentColor }]} onPress={applyAvatarCrop}>
+              <Text style={styles.cropApplyText}>Use Photo</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.cropCancelButton} onPress={() => setCropImage(null)}>
+              <Text style={styles.cropCancelText}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -1255,6 +1359,20 @@ const styles = StyleSheet.create({
     marginTop: 14,
     textAlign: 'center',
   },
+  cropOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.88)', justifyContent: 'center', alignItems: 'center', padding: 24 },
+  cropPanel: { width: '100%', maxWidth: 380, alignItems: 'center', backgroundColor: '#1c1c1c', borderRadius: 20, padding: 22 },
+  cropTitle: { color: '#fff', fontSize: 18, fontWeight: '700', marginBottom: 8 },
+  cropHint: { color: '#999', fontSize: 13, textAlign: 'center', marginBottom: 20 },
+  cropViewport: { width: 280, height: 280, borderRadius: 140, overflow: 'hidden', backgroundColor: '#080808', borderWidth: 2, borderColor: '#fff' },
+  cropCircleFrame: { position: 'absolute', left: 0, top: 0, width: 280, height: 280, borderRadius: 140, borderWidth: 2, borderColor: '#fff' },
+  cropZoomRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 28, marginTop: 22, marginBottom: 18 },
+  cropZoomButton: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#333', alignItems: 'center', justifyContent: 'center' },
+  cropZoomText: { color: '#fff', fontSize: 25, lineHeight: 28 },
+  cropZoomLabel: { color: '#aaa', fontSize: 14 },
+  cropApplyButton: { width: '100%', borderRadius: 10, paddingVertical: 13, alignItems: 'center' },
+  cropApplyText: { color: '#000', fontWeight: '700', fontSize: 15 },
+  cropCancelButton: { paddingVertical: 13 },
+  cropCancelText: { color: '#aaa', fontSize: 14 },
   logoutBtn: {
     paddingVertical: 14,
     alignItems: 'center',
