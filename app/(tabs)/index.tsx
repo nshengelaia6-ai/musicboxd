@@ -961,6 +961,9 @@ export default function Home() {
                 onPress={() => openFriendTrack(item)}
               >
                 <View style={styles.friendActivityHeader}>
+                  <Text style={styles.friendActivityUsername} numberOfLines={1}>
+                    {item.users?.username || 'User'}
+                  </Text>
                   {item.users?.avatar_url ? (
                     <Image source={{ uri: item.users.avatar_url }} style={styles.friendActivityAvatar} />
                   ) : (
@@ -970,9 +973,6 @@ export default function Home() {
                       </Text>
                     </View>
                   )}
-                  <Text style={styles.friendActivityUsername} numberOfLines={1}>
-                    {item.users?.username || 'User'}
-                  </Text>
                 </View>
                 {Number(item.rating) > 0 ? (
                   <Text style={styles.friendActivityRating}>
