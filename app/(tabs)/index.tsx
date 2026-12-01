@@ -835,13 +835,7 @@ export default function Home() {
           <Text style={styles.sectionError}>
             {friendsMonthlyError}
           </Text>
-        ) : friendsMonthlyFavs.length === 0 ? (
-          <View style={styles.emptySection}>
-            <Text style={styles.emptyText}>
-              Your friends&apos; monthly favorites will appear here.
-            </Text>
-          </View>
-        ) : (
+        ) : friendsMonthlyFavs.length === 0 ? null : (
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
