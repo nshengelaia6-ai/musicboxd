@@ -79,7 +79,19 @@ export default function FriendsMonthlyFavsScreen() {
 
       if (queryError) throw queryError;
 
-      setFavorites(data || []);
+      const { data: friendProfiles, error: profilesError } = await supabase
+        .from('users')
+        .select('id,username')
+        .in('id', friendIds);
+      if (profilesError) throw profilesError;
+
+      const usernamesById = new Map(
+        (friendProfiles || []).map((profile: any) => [profile.id, profile.username || 'User'])
+      );
+      setFavorites((data || []).map((favorite: any) => ({
+        ...favorite,
+        username: usernamesById.get(favorite.user_id) || 'User',
+      })));
     } catch (loadError) {
       console.log('Friends Monthly Favs failed:', loadError);
       setFavorites([]);
