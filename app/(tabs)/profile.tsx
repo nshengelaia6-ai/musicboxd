@@ -428,9 +428,9 @@ if (Array.isArray(sourceAlbums)) {
     try {
       const viewport = 280;
       const scale = Math.max(viewport / cropImage.width, viewport / cropImage.height) * cropZoom;
-      const originX = Math.max(0, Math.min(cropImage.width - viewport / scale, (viewport / 2 - cropOffset.x - viewport / 2) / scale));
-      const originY = Math.max(0, Math.min(cropImage.height - viewport / scale, (viewport / 2 - cropOffset.y - viewport / 2) / scale));
-      const cropSize = Math.min(cropImage.width - originX, cropImage.height - originY, viewport / scale);
+      const cropSize = viewport / scale;
+      const originX = Math.max(0, Math.min(cropImage.width - cropSize, (cropImage.width - cropSize) / 2 - cropOffset.x / scale));
+      const originY = Math.max(0, Math.min(cropImage.height - cropSize, (cropImage.height - cropSize) / 2 - cropOffset.y / scale));
       const result = await ImageManipulator.manipulateAsync(
         cropImage.uri,
         [{ crop: { originX: Math.round(originX), originY: Math.round(originY), width: Math.round(cropSize), height: Math.round(cropSize) } }, { resize: { width: 512, height: 512 } }],
