@@ -1070,7 +1070,7 @@ export default function AlbumPage() {
               <Text style={{ color: '#fff', fontSize: 14, fontWeight: '700', marginBottom: 8 }}>Recent reviews</Text>
               {trackReviews.map((review: any) => (
                 <View key={review.id} style={{ paddingVertical: 7, borderTopWidth: 1, borderTopColor: '#333' }}>                  <Text style={{ color: '#ddd', fontSize: 12, fontWeight: '600' }}>@{trackReviewPeople[review.user_id]?.username || 'listener'}</Text>
-                  {Number(review.rating) > 0 && <Text style={{ color: '#00E054', fontSize: 11, marginTop: 3 }}>{'★'.repeat(Math.floor(Number(review.rating)))}{Number(review.rating) % 1 ? '½' : ''}</Text>}
+                  {Number(review.rating) > 0 && <Text style={{ color: '#FFC2D4', fontSize: 11, marginTop: 3 }}>{'★'.repeat(Math.floor(Number(review.rating)))}{Number(review.rating) % 1 ? '½' : ''}</Text>}
                   {!!review.review_text && <Text style={{ color: '#aaa', fontSize: 12, marginTop: 4 }} numberOfLines={2}>{review.review_text}</Text>}
                 </View>
               ))}
