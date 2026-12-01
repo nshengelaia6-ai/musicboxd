@@ -986,7 +986,7 @@ export default function Home() {
                   </Text>
                 ) : null}
               </TouchableOpacity>
-            )}}
+            )}
           />
         )}
 
