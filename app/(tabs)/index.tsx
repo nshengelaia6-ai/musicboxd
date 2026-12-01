@@ -819,9 +819,6 @@ export default function Home() {
                   {item.artist_name}
                 </Text>
 
-                <Text style={styles.friendName}>
-                  {item.listener_count} listeners this week
-                </Text>
               </TouchableOpacity>
             )}
           />
