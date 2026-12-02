@@ -1573,6 +1573,7 @@ export default function AlbumPage() {
               </TouchableOpacity>
             ))
           )}
+          </View>
         </View>
       </Modal>
     </View>
