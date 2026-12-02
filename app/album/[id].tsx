@@ -1086,18 +1086,6 @@ export default function AlbumPage() {
             </View>
           )}
 
-          {trackReviews.length > 0 && (
-            <View style={{ maxHeight: 150, marginBottom: 12 }}>
-              <Text style={{ color: '#fff', fontSize: 14, fontWeight: '700', marginBottom: 8 }}>Recent reviews</Text>
-              {trackReviews.map((review: any) => (
-                <View key={review.id} style={{ paddingVertical: 7, borderTopWidth: 1, borderTopColor: '#333' }}>                  <Text style={{ color: '#ddd', fontSize: 12, fontWeight: '600' }}>@{trackReviewPeople[review.user_id]?.username || 'listener'}</Text>
-                  {Number(review.rating) > 0 && <Text style={{ color: '#FFC2D4', fontSize: 11, marginTop: 3 }}>{'★'.repeat(Math.floor(Number(review.rating)))}{Number(review.rating) % 1 ? '½' : ''}</Text>}
-                  {!!review.review_text && <Text style={{ color: '#aaa', fontSize: 12, marginTop: 4 }} numberOfLines={2}>{review.review_text}</Text>}
-                </View>
-              ))}
-            </View>
-          )}
-
           <View style={styles.sheetActions}>
             <TouchableOpacity
               style={styles.actionBtn}
@@ -1674,9 +1662,12 @@ const styles = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)' },
   sheet: {
     backgroundColor: '#1c1c1e',
-    padding: 24,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    paddingHorizontal: 18,
+    paddingTop: 13,
+    paddingBottom: 22,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    maxHeight: '78%',
   },
   sheetHandle: {
     width: 40,
@@ -1689,45 +1680,45 @@ const styles = StyleSheet.create({
   sheetHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 20,
+    marginBottom: 9,
   },
   sheetInfo: { flex: 1 },
   sheetCover: {
-    width: 48,
-    height: 48,
-    borderRadius: 6,
-    marginRight: 12,
+    width: 40,
+    height: 40,
+    borderRadius: 4,
+    marginRight: 10,
   },
-  sheetTitle: { color: 'white', fontSize: 16, fontWeight: 'bold' },
-  sheetArtist: { color: '#888', fontSize: 13, marginTop: 2 },
+  sheetTitle: { color: 'white', fontSize: 14, fontWeight: '600' },
+  sheetArtist: { color: '#888', fontSize: 11, marginTop: 1 },
   sheetActions: {
     flexDirection: 'row',
     justifyContent: 'space-around',
-    marginBottom: 24,
+    marginBottom: 11,
   },
   actionBtn: { alignItems: 'center' },
   actionEmoji: { fontSize: 24 },
   rateSection: { alignItems: 'center', marginBottom: 24 },
   rateLabel: { color: '#888', fontSize: 13, marginBottom: 10 },
   menuItem: {
-    paddingVertical: 16,
+    paddingVertical: 10,
     borderTopWidth: 1,
     borderTopColor: '#2a2a2a',
-    alignItems: 'center',
+    alignItems: 'flex-start',
   },
-  menuText: { color: 'white', fontSize: 16 },
+  menuText: { color: 'white', fontSize: 14 },
   patronMenuItem: { borderTopWidth: 1, borderTopColor: '#2a2a2a' },
   patronMenuRow: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
   patronBadge: { borderWidth: 1, borderColor: '#3B82F6', borderRadius: 5, paddingHorizontal: 7, paddingVertical: 2 },
   patronBadgeText: { color: '#60A5FA', fontSize: 10, fontWeight: '700', letterSpacing: 0.5 },
   doneBtn: {
     backgroundColor: '#2a2a2a',
-    borderRadius: 12,
-    padding: 14,
+    borderRadius: 8,
+    paddingVertical: 10,
     alignItems: 'center',
-    marginTop: 16,
+    marginTop: 10,
   },
-  doneBtnText: { color: 'white', fontSize: 16, fontWeight: '600' },
+  doneBtnText: { color: 'white', fontSize: 14, fontWeight: '500' },
   toast: {
     position: 'absolute',
     left: 20,
