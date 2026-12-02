@@ -989,9 +989,12 @@ export default function Home() {
                 </View>
                 {item.liked ? <Text style={styles.friendActivityLike}>♥</Text> : null}
                 {item.review?.trim() ? (
-                  <Text style={styles.friendActivityReview} numberOfLines={3}>
-                    {item.review}
-                  </Text>
+                  <View style={styles.friendActivityReviewRow}>
+                    <Text style={styles.friendActivityReviewIcon}>✎</Text>
+                    <Text style={styles.friendActivityReview} numberOfLines={3}>
+                      {item.review}
+                    </Text>
+                  </View>
                 ) : null}
               </TouchableOpacity>
             )}
@@ -1529,7 +1532,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#242A30',
   },
   friendActivityRating: {
-    color: '#FFC2D4',
+    color: '#FF9FBE',
     fontSize: 13,
     lineHeight: 14,
     marginTop: 0,
@@ -1540,11 +1543,22 @@ const styles = StyleSheet.create({
     fontSize: 14,
     marginTop: 4,
   },
+  friendActivityReviewRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 5,
+    marginTop: 6,
+  },
+  friendActivityReviewIcon: {
+    color: '#FF9FBE',
+    fontSize: 13,
+    lineHeight: 15,
+  },
   friendActivityReview: {
+    flex: 1,
     color: '#B8BEC5',
     fontSize: 11,
     lineHeight: 15,
-    marginTop: 6,
   },
   card: {
     width: 112,
