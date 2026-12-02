@@ -1480,9 +1480,8 @@ const styles = StyleSheet.create({
     minHeight: 76,
     marginLeft: 12,
     marginBottom: 8,
-    padding: 10,
-    borderRadius: 8,
-    backgroundColor: '#1A1F24',
+    padding: 0,
+    backgroundColor: 'transparent',
   },
   friendActivityHeader: {
     flexDirection: 'row',
