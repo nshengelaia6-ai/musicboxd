@@ -980,12 +980,12 @@ export default function Home() {
                     <Text style={styles.friendActivityUsername} numberOfLines={1}>
                       {item.users?.username || 'User'}
                     </Text>
+                    {Number(item.rating) > 0 ? (
+                      <Text style={styles.friendActivityRating}>
+                        {'★'.repeat(Math.floor(Math.min(5, Number(item.rating))))}{Number(item.rating) % 1 ? '½' : ''}
+                      </Text>
+                    ) : null}
                   </View>
-                  {Number(item.rating) > 0 ? (
-                    <Text style={styles.friendActivityRating}>
-                      {'★'.repeat(Math.floor(Math.min(5, Number(item.rating))))}{Number(item.rating) % 1 ? '½' : ''}
-                    </Text>
-                  ) : null}
                 </View>
                 {item.liked ? <Text style={styles.friendActivityLike}>♥</Text> : null}
                 {item.review?.trim() ? (
@@ -1516,9 +1516,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   friendActivityUsername: {
-    flex: 1,
-    color: '#FFFFFF',
-    flex: 1,
     color: '#FFFFFF',
     fontSize: 12,
     fontWeight: '600',
@@ -1534,8 +1531,9 @@ const styles = StyleSheet.create({
   friendActivityRating: {
     color: '#FFC2D4',
     fontSize: 13,
-    marginTop: 3,
-    marginLeft: 2,
+    lineHeight: 14,
+    marginTop: 0,
+    marginLeft: 0,
   },
   friendActivityLike: {
     color: '#FF6B91',
