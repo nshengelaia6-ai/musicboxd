@@ -992,7 +992,17 @@ export default function AlbumPage() {
             style={styles.menuItem}
             onPress={openListPicker}
           >
-            <Text style={styles.menuText}>Add to lists</Text>
+            <Text style={styles.menuText}>Add to list</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.menuItem, styles.patronMenuItem]}
+            onPress={() => Alert.alert('Patron feature', 'Changing posters and backdrops will be available to Musicboxd Patrons.')}
+          >
+            <View style={styles.patronMenuRow}>
+              <Text style={styles.menuText}>Change poster / backdrop</Text>
+              <View style={styles.patronBadge}><Text style={styles.patronBadgeText}>Patron</Text></View>
+            </View>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -1008,6 +1018,22 @@ export default function AlbumPage() {
             }
           >
             <Text style={styles.menuText}>Share with friends</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.menuItem}
+            onPress={async () => {
+              setMenuVisible(false);
+              await shareMusicItem({
+                id: album.id,
+                type: 'album',
+                name: album.name,
+                artist: album.artists?.[0]?.name,
+                cover: album.images?.[0]?.url,
+              });
+            }}
+          >
+            <Text style={styles.menuText}>Share to Instagram Stories</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -1236,7 +1262,17 @@ export default function AlbumPage() {
             style={styles.menuItem}
             onPress={openListPicker}
           >
-            <Text style={styles.menuText}>Add to lists</Text>
+            <Text style={styles.menuText}>Add to list</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.menuItem, styles.patronMenuItem]}
+            onPress={() => Alert.alert('Patron feature', 'Changing posters and backdrops will be available to Musicboxd Patrons.')}
+          >
+            <View style={styles.patronMenuRow}>
+              <Text style={styles.menuText}>Change poster / backdrop</Text>
+              <View style={styles.patronBadge}><Text style={styles.patronBadgeText}>Patron</Text></View>
+            </View>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -1253,6 +1289,23 @@ export default function AlbumPage() {
             }
           >
             <Text style={styles.menuText}>Share with friends</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.menuItem}
+            onPress={async () => {
+              setTrackMenuVisible(false);
+              await shareMusicItem({
+                id: selectedTrack.id,
+                type: 'track',
+                albumId: album?.id,
+                name: selectedTrack.name,
+                artist: selectedTrack.artists?.[0]?.name,
+                cover: album?.images?.[0]?.url,
+              });
+            }}
+          >
+            <Text style={styles.menuText}>Share to Instagram Stories</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -1673,6 +1726,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   menuText: { color: 'white', fontSize: 16 },
+  patronMenuItem: { borderTopWidth: 1, borderTopColor: '#2a2a2a' },
+  patronMenuRow: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
+  patronBadge: { borderWidth: 1, borderColor: '#3B82F6', borderRadius: 5, paddingHorizontal: 7, paddingVertical: 2 },
+  patronBadgeText: { color: '#60A5FA', fontSize: 10, fontWeight: '700', letterSpacing: 0.5 },
   doneBtn: {
     backgroundColor: '#2a2a2a',
     borderRadius: 12,
