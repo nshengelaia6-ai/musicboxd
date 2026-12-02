@@ -1532,7 +1532,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#242A30',
   },
   friendActivityRating: {
-    color: '#FF9FBE',
+    color: '#929AA3',
     fontSize: 13,
     lineHeight: 14,
     marginTop: 0,
