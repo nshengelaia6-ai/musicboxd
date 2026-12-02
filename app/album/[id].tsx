@@ -930,7 +930,7 @@ export default function AlbumPage() {
                   listened && { backgroundColor: accentColor },
                 ]}
               >
-                <MusicActionIcon type="listened" color="#FFFFFF" />
+                <MusicActionIcon type="listened" color={listened ? "#FFFFFF" : "#D5DADF"} />
               </View>
               <Text style={styles.actionText}>Listened</Text>
             </TouchableOpacity>
@@ -945,7 +945,7 @@ export default function AlbumPage() {
                   liked && { backgroundColor: accentColor },
                 ]}
               >
-                <MusicActionIcon type="liked" color="#FFFFFF" />
+                <MusicActionIcon type="liked" color={liked ? "#FFFFFF" : "#D5DADF"} />
               </View>
               <Text style={styles.actionText}>Like</Text>
             </TouchableOpacity>
@@ -960,7 +960,7 @@ export default function AlbumPage() {
                   wantToListen && { backgroundColor: accentColor },
                 ]}
               >
-                <MusicActionIcon type="want" color="#FFFFFF" />
+                <MusicActionIcon type="want" color={wantToListen ? "#FFFFFF" : "#D5DADF"} />
               </View>
               <Text style={styles.actionText}>Want to Listen</Text>
             </TouchableOpacity>
@@ -1112,7 +1112,7 @@ export default function AlbumPage() {
                   trackListened && { backgroundColor: accentColor },
                 ]}
               >
-                <MusicActionIcon type="listened" color="#FFFFFF" />
+                <MusicActionIcon type="listened" color={trackListened ? "#FFFFFF" : "#D5DADF"} />
               </View>
               <Text style={styles.actionText}>Listened</Text>
             </TouchableOpacity>
@@ -1154,7 +1154,7 @@ export default function AlbumPage() {
                   trackLiked && { backgroundColor: accentColor },
                 ]}
               >
-                <MusicActionIcon type="liked" color="#FFFFFF" />
+                <MusicActionIcon type="liked" color={trackLiked ? "#FFFFFF" : "#D5DADF"} />
               </View>
               <Text style={styles.actionText}>Like</Text>
             </TouchableOpacity>
@@ -1195,7 +1195,7 @@ export default function AlbumPage() {
                   trackWantToListen && { backgroundColor: accentColor },
                 ]}
               >
-                <MusicActionIcon type="want" color="#FFFFFF" />
+                <MusicActionIcon type="want" color={trackWantToListen ? "#FFFFFF" : "#D5DADF"} />
               </View>
               <Text style={styles.actionText}>Want to Listen</Text>
             </TouchableOpacity>
