@@ -974,6 +974,13 @@ export default function Home() {
                     </View>
                   )}
                 </View>
+                {!!item.cover_url && (
+                  <Image
+                    source={{ uri: item.cover_url }}
+                    style={styles.friendActivityCover}
+                    resizeMode="cover"
+                  />
+                )}
                 {Number(item.rating) > 0 ? (
                   <Text style={styles.friendActivityRating}>
                     {'★'.repeat(Math.floor(Math.min(5, Number(item.rating))))}{Number(item.rating) % 1 ? '½' : ''}
@@ -1496,6 +1503,14 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 12,
     fontWeight: '600',
+  },
+  friendActivityCover: {
+    width: 130,
+    height: 130,
+    borderRadius: 6,
+    marginTop: 10,
+    alignSelf: 'center',
+    backgroundColor: '#242A30',
   },
   friendActivityRating: {
     color: '#FFC2D4',
