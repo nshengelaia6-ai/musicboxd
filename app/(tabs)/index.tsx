@@ -980,21 +980,13 @@ export default function Home() {
                     <Text style={styles.friendActivityUsername} numberOfLines={1}>
                       {item.users?.username || 'User'}
                     </Text>
-                    <Text style={styles.friendActivityItemName} numberOfLines={2}>
-                      {item.item_name}
-                    </Text>
-                    {!!item.artist_name && (
-                      <Text style={styles.friendActivityArtistName} numberOfLines={1}>
-                        {item.artist_name}
+                    {Number(item.rating) > 0 ? (
+                      <Text style={styles.friendActivityRating}>
+                        {'★'.repeat(Math.floor(Math.min(5, Number(item.rating))))}{Number(item.rating) % 1 ? '½' : ''}
                       </Text>
-                    )}
+                    ) : null}
                   </View>
                 </View>
-                {Number(item.rating) > 0 ? (
-                  <Text style={styles.friendActivityRating}>
-                    {'★'.repeat(Math.floor(Math.min(5, Number(item.rating))))}{Number(item.rating) % 1 ? '½' : ''}
-                  </Text>
-                ) : null}
                 {item.liked ? <Text style={styles.friendActivityLike}>♥</Text> : null}
                 {item.review?.trim() ? (
                   <Text style={styles.friendActivityReview} numberOfLines={3}>
