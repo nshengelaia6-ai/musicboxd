@@ -902,20 +902,11 @@ export default function AlbumPage() {
         />
 
         <View style={styles.sheet}>
+          <View style={styles.sheetCard}>
           {album && (
-            <View style={styles.sheetHeader}>
-              <Image
-                source={{ uri: album.images?.[0]?.url }}
-                style={styles.sheetCover}
-              />
-              <View style={styles.sheetInfo}>
-                <Text style={styles.sheetTitle} numberOfLines={1}>
-                  {album.name}
-                </Text>
-                <Text style={styles.sheetArtist}>
-                  {album.artists?.[0]?.name}
-                </Text>
-              </View>
+            <View style={styles.menuHeading}>
+              <Text style={styles.menuHeadingTitle} numberOfLines={2}>{album.name}</Text>
+              <Text style={styles.menuHeadingSubtitle}>{String(album.release_date || '').slice(0, 4)}</Text>
             </View>
           )}
 
@@ -966,6 +957,28 @@ export default function AlbumPage() {
             </TouchableOpacity>
           </View>
 
+          <View style={styles.rateSection}>
+            <Text style={styles.rateLabel}>Rate</Text>
+            <View style={styles.rateStarsRow}>
+              {[1, 2, 3, 4, 5].map(value => (
+                <TouchableOpacity key={value} onPress={async () => {
+                  setRating(value);
+                  const raw = await AsyncStorage.getItem('listened');
+                  const list = raw ? JSON.parse(raw) : [];
+                  let item = list.find((entry: any) => String(entry.id) === String(album.id) && (entry.type || 'album') === 'album');
+                  if (!item) {
+                    item = { id: album.id, name: album.name, cover: album.images?.[0]?.url, type: 'album', date: new Date().toISOString() };
+                    list.unshift(item);
+                    setListened(true);
+                  }
+                  item.rating = value;
+                  await AsyncStorage.setItem('listened', JSON.stringify(list));
+                }}>
+                  <Text style={[styles.rateStar, value <= rating && styles.rateStarActive]}>★</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
 
           <TouchableOpacity
             style={styles.menuItem}
@@ -1052,6 +1065,7 @@ export default function AlbumPage() {
             <Text style={styles.menuText}>Share</Text>
           </TouchableOpacity>
 
+          </View>
           <TouchableOpacity
             style={styles.doneBtn}
             onPress={() => setMenuVisible(false)}
@@ -1069,20 +1083,11 @@ export default function AlbumPage() {
         />
 
         <View style={styles.sheet}>
+          <View style={styles.sheetCard}>
           {selectedTrack && (
-            <View style={styles.sheetHeader}>
-              <Image
-                source={{ uri: album?.images?.[0]?.url }}
-                style={styles.sheetCover}
-              />
-              <View style={styles.sheetInfo}>
-                <Text style={styles.sheetTitle} numberOfLines={1}>
-                  {selectedTrack.name}
-                </Text>
-                <Text style={styles.sheetArtist}>
-                  {selectedTrack.artists?.[0]?.name}
-                </Text>
-              </View>
+            <View style={styles.menuHeading}>
+              <Text style={styles.menuHeadingTitle} numberOfLines={2}>{selectedTrack.name}</Text>
+              <Text style={styles.menuHeadingSubtitle}>{String(album?.release_date || '').slice(0, 4)}</Text>
             </View>
           )}
 
@@ -1215,7 +1220,30 @@ export default function AlbumPage() {
             </TouchableOpacity>
           </View>
 
-<TouchableOpacity
+          <View style={styles.rateSection}>
+            <Text style={styles.rateLabel}>Rate</Text>
+            <View style={styles.rateStarsRow}>
+              {[1, 2, 3, 4, 5].map(value => (
+                <TouchableOpacity key={value} onPress={async () => {
+                  setTrackRating(value);
+                  const raw = await AsyncStorage.getItem('listened');
+                  const list = raw ? JSON.parse(raw) : [];
+                  let item = list.find((entry: any) => String(entry.id) === String(selectedTrack.id) && entry.type === 'track');
+                  if (!item) {
+                    item = { id: selectedTrack.id, name: selectedTrack.name, cover: album?.images?.[0]?.url, type: 'track', albumId: album?.id, date: new Date().toISOString() };
+                    list.unshift(item);
+                    setTrackListened(true);
+                  }
+                  item.rating = value;
+                  await AsyncStorage.setItem('listened', JSON.stringify(list));
+                }}>
+                  <Text style={[styles.rateStar, value <= trackRating && styles.rateStarActive]}>★</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+
+          <TouchableOpacity
             style={styles.menuItem}
             onPress={() => {
               setTrackMenuVisible(false);
@@ -1303,6 +1331,7 @@ export default function AlbumPage() {
             <Text style={styles.menuText}>Share</Text>
           </TouchableOpacity>
 
+          </View>
           <TouchableOpacity
             style={styles.doneBtn}
             onPress={() => setTrackMenuVisible(false)}
@@ -1486,6 +1515,7 @@ export default function AlbumPage() {
         />
 
         <View style={styles.sheet}>
+          <View style={styles.sheetCard}>
           <View style={styles.sheetHandle} />
 
           <Text
@@ -1661,64 +1691,44 @@ const styles = StyleSheet.create({
   trackDots: { color: '#888', fontSize: 20 },
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)' },
   sheet: {
-    backgroundColor: '#1c1c1e',
-    paddingHorizontal: 18,
-    paddingTop: 13,
-    paddingBottom: 22,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
-    maxHeight: '78%',
+    backgroundColor: 'transparent',
+    paddingHorizontal: 16,
+    paddingTop: 0,
+    paddingBottom: 28,
+    maxHeight: '92%',
   },
-  sheetHandle: {
-    width: 40,
-    height: 4,
-    backgroundColor: '#444',
-    borderRadius: 2,
-    alignSelf: 'center',
-    marginBottom: 16,
+  sheetCard: {
+    backgroundColor: '#303D4B',
+    borderRadius: 23,
+    overflow: 'hidden',
   },
-  sheetHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 9,
-  },
+  menuHeading: { alignItems: 'center', paddingHorizontal: 24, paddingTop: 0, paddingBottom: 36 },
+  menuHeadingTitle: { color: '#FFFFFF', fontSize: 20, lineHeight: 26, fontWeight: '700', textAlign: 'center' },
+  menuHeadingSubtitle: { color: '#AAB8C6', fontSize: 17, marginTop: 8, textAlign: 'center' },
+  sheetHandle: { width: 40, height: 4, backgroundColor: '#444', borderRadius: 2, alignSelf: 'center', marginBottom: 16 },
+  sheetHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 9 },
   sheetInfo: { flex: 1 },
-  sheetCover: {
-    width: 40,
-    height: 40,
-    borderRadius: 4,
-    marginRight: 10,
-  },
+  sheetCover: { width: 40, height: 40, borderRadius: 4, marginRight: 10 },
   sheetTitle: { color: 'white', fontSize: 14, fontWeight: '600' },
   sheetArtist: { color: '#888', fontSize: 11, marginTop: 1 },
-  sheetActions: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    marginBottom: 11,
-  },
-  actionBtn: { alignItems: 'center' },
+  sheetActions: { flexDirection: 'row', justifyContent: 'space-around', paddingTop: 26, paddingBottom: 25, marginBottom: 0 },
+  actionBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
+  actionIcon: { width: 54, height: 54, alignItems: 'center', justifyContent: 'center', backgroundColor: 'transparent' },
+  actionText: { color: '#B8C7D6', fontSize: 16, fontWeight: '400' },
   actionEmoji: { fontSize: 24 },
-  rateSection: { alignItems: 'center', marginBottom: 24 },
-  rateLabel: { color: '#888', fontSize: 13, marginBottom: 10 },
-  menuItem: {
-    paddingVertical: 10,
-    borderTopWidth: 1,
-    borderTopColor: '#2a2a2a',
-    alignItems: 'center',
-  },
-  menuText: { color: 'white', fontSize: 14 },
-  patronMenuItem: { borderTopWidth: 1, borderTopColor: '#2a2a2a' },
+  rateSection: { alignItems: 'center', paddingVertical: 24, borderTopWidth: 1, borderTopColor: '#1F2933', borderBottomWidth: 1, borderBottomColor: '#1F2933' },
+  rateLabel: { color: '#B8C7D6', fontSize: 16, marginBottom: 12 },
+  rateStarsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
+  rateStar: { color: '#25313D', fontSize: 49, lineHeight: 58 },
+  rateStarActive: { color: '#FFC2D4' },
+  menuItem: { minHeight: 58, paddingVertical: 14, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: '#1F2933', alignItems: 'center', justifyContent: 'center' },
+  menuText: { color: '#B8C7D6', fontSize: 17, fontWeight: '400', textAlign: 'center' },
+  patronMenuItem: { borderBottomWidth: 1, borderBottomColor: '#1F2933' },
   patronMenuRow: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
-  patronBadge: { borderWidth: 1, borderColor: '#3B82F6', borderRadius: 5, paddingHorizontal: 7, paddingVertical: 2 },
-  patronBadgeText: { color: '#60A5FA', fontSize: 10, fontWeight: '700', letterSpacing: 0.5 },
-  doneBtn: {
-    backgroundColor: '#2a2a2a',
-    borderRadius: 8,
-    paddingVertical: 10,
-    alignItems: 'center',
-    marginTop: 10,
-  },
-  doneBtnText: { color: 'white', fontSize: 14, fontWeight: '500' },
+  patronBadge: { borderWidth: 1, borderColor: '#168FE0', borderRadius: 4, paddingHorizontal: 7, paddingVertical: 2, backgroundColor: '#168FE0' },
+  patronBadgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '700', letterSpacing: 0.5 },
+  doneBtn: { backgroundColor: '#303D4B', borderRadius: 22, paddingVertical: 24, alignItems: 'center', marginTop: 16 },
+  doneBtnText: { color: '#B8C7D6', fontSize: 18, fontWeight: '700' },
   toast: {
     position: 'absolute',
     left: 20,
