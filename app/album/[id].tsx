@@ -721,16 +721,6 @@ export default function AlbumPage() {
 
         {album && (
           <View style={styles.tracklistHeader}>
-            <TouchableOpacity
-              style={styles.songsToggle}
-              onPress={() => setShowAlbumTracks(value => !value)}
-              accessibilityRole="button"
-              accessibilityLabel={showAlbumTracks ? "Hide album songs" : "Show album songs"}
-            >
-              <Text style={styles.sectionTitle}>SONGS</Text>
-              <Text style={styles.songsToggleMeta}>{tracks.length} TRACKS</Text>
-              <Text style={styles.songsToggleArrow}>{showAlbumTracks ? '−' : '+'}</Text>
-            </TouchableOpacity>
             <View style={styles.ratingBlock}>
               <View style={styles.ratingOverview}>
                 <View style={styles.ratingHistogram}>
@@ -755,7 +745,7 @@ export default function AlbumPage() {
           </View>
         )}
 
-        {showAlbumTracks && (
+        {true && (
         <View>
           {tracks.map((item, index) => {
             const isHighlighted =
@@ -1594,8 +1584,8 @@ const styles = StyleSheet.create({
   heroFade: { position: 'absolute', left: 0, right: 0, bottom: 0, width: '100%', height: 190 },
   hero: { flex: 1, flexDirection: 'row', alignItems: 'flex-end', gap: 14, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 20 },
   heroInfo: { flex: 1, alignItems: 'flex-start' },
-  albumName: { color: '#fff', fontSize: 18, lineHeight: 23, fontWeight: '200', marginTop: 7 },
-  artistName: { color: '#D5DADF', fontSize: 13, marginTop: 6 },
+  albumName: { color: '#fff', fontSize: 20, lineHeight: 25, fontWeight: '200', marginTop: 7 },
+  artistName: { color: '#D5DADF', fontSize: 14, marginTop: 6 },
   artistLinks: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: 7 },
   artistLinkWrap: { flexDirection: 'row', alignItems: 'center' },
   artistNameLink: { textDecorationLine: 'underline' },
@@ -1605,7 +1595,7 @@ const styles = StyleSheet.create({
   listenButton: { backgroundColor: '#46596D', borderWidth: 1, borderColor: '#52677C', paddingHorizontal: 15, paddingVertical: 9, borderRadius: 8 },
   listenButtonText: { color: '#E1E4E8', fontSize: 11, fontWeight: '200', letterSpacing: 1.5 },
   durationText: { color: '#AEB8C2', fontSize: 13, fontWeight: '200' },
-  descriptionText: { color: '#AEB8C2', fontSize: 12, lineHeight: 18 },
+  descriptionText: { color: '#AEB8C2', fontSize: 13, lineHeight: 19 },
   typeLabel: { color: '#9BA7B2', fontSize: 10, fontWeight: '200', letterSpacing: 1.7 },
   backText: { color: '#fff', fontSize: 32, lineHeight: 34 },
   dots: { color: '#fff', fontSize: 22 },
@@ -1647,7 +1637,7 @@ const styles = StyleSheet.create({
   trackTopNavText: { color: '#858B92', fontSize: 12, fontWeight: '200', letterSpacing: 1 },
   trackTopNavCount: { color: '#9299A1', fontSize: 11, fontWeight: '200' },
   sectionHeader: { paddingHorizontal: 18, paddingVertical: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: '#2C3440' },
-  sectionTitle: { color: '#fff', fontSize: 16, fontWeight: '200' },
+  sectionTitle: { color: '#fff', fontSize: 17, fontWeight: '200' },
   sectionSub: { color: '#9BA7B2', fontSize: 11, marginTop: 4 },
   seeAll: { fontSize: 13, fontWeight: '200' },
   emptyReviews: { alignItems: 'center', paddingVertical: 28, paddingHorizontal: 20 },
@@ -1662,7 +1652,7 @@ const styles = StyleSheet.create({
   username: { color: '#fff', fontSize: 12, fontWeight: '200' },
   date: { color: '#9BA7B2', fontSize: 10, marginTop: 3 },
   stars: { fontSize: 14, fontWeight: '200' },
-  reviewText: { color: '#E5E9EC', fontSize: 12, lineHeight: 18, marginTop: 11 },
+  reviewText: { color: '#E5E9EC', fontSize: 13, lineHeight: 19, marginTop: 11 },
   tracklistHeader: { paddingHorizontal: 18, paddingVertical: 10, borderTopWidth: 1, borderBottomWidth: 1, borderColor: '#2C3440', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   songsToggle: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 38, paddingRight: 4 },
   songsToggleMeta: { color: '#89939D', fontSize: 9, fontWeight: '200', letterSpacing: 1.2 },
@@ -1686,8 +1676,8 @@ const styles = StyleSheet.create({
   rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center' },
   num: { color: '#555', fontSize: 14, width: 28 },
   info: { flex: 1 },
-  trackName: { color: 'white', fontSize: 13 },
-  artist: { color: '#888', fontSize: 11, marginTop: 2 },
+  trackName: { color: 'white', fontSize: 14 },
+  artist: { color: '#888', fontSize: 12, marginTop: 2 },
   trackDotsBtn: { padding: 8, paddingLeft: 12 },
   trackDots: { color: '#888', fontSize: 20 },
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)' },
@@ -1704,18 +1694,18 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   menuHeading: { alignItems: 'center', paddingHorizontal: 24, paddingTop: 0, paddingBottom: 36 },
-  menuHeadingTitle: { color: '#FFFFFF', fontSize: 17, lineHeight: 22, fontWeight: '200', textAlign: 'center' },
-  menuHeadingSubtitle: { color: '#AAB8C6', fontSize: 13, marginTop: 8, textAlign: 'center' },
+  menuHeadingTitle: { color: '#FFFFFF', fontSize: 18, lineHeight: 23, fontWeight: '200', textAlign: 'center' },
+  menuHeadingSubtitle: { color: '#AAB8C6', fontSize: 14, marginTop: 8, textAlign: 'center' },
   sheetHandle: { width: 40, height: 4, backgroundColor: '#444', borderRadius: 2, alignSelf: 'center', marginBottom: 16 },
   sheetHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 9 },
   sheetInfo: { flex: 1 },
   sheetCover: { width: 40, height: 40, borderRadius: 4, marginRight: 10 },
-  sheetTitle: { color: 'white', fontSize: 12, fontWeight: '200' },
+  sheetTitle: { color: 'white', fontSize: 13, fontWeight: '200' },
   sheetArtist: { color: '#888', fontSize: 10, marginTop: 1 },
   sheetActions: { flexDirection: 'row', justifyContent: 'space-around', paddingTop: 26, paddingBottom: 25, marginBottom: 0 },
   actionBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
   actionIcon: { width: 54, height: 54, alignItems: 'center', justifyContent: 'center', backgroundColor: 'transparent' },
-  actionText: { color: '#B8C7D6', fontSize: 13, fontWeight: '200' },
+  actionText: { color: '#B8C7D6', fontSize: 14, fontWeight: '200' },
   actionEmoji: { fontSize: 24 },
   rateSection: { alignItems: 'center', paddingVertical: 24, borderTopWidth: 1, borderTopColor: '#1F2933', borderBottomWidth: 1, borderBottomColor: '#1F2933' },
   rateLabel: { color: '#B8C7D6', fontSize: 13, marginBottom: 12 },
@@ -1723,13 +1713,13 @@ const styles = StyleSheet.create({
   rateStar: { color: '#25313D', fontSize: 49, lineHeight: 58 },
   rateStarActive: { color: '#FFC2D4' },
   menuItem: { minHeight: 58, paddingVertical: 14, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: '#1F2933', alignItems: 'center', justifyContent: 'center' },
-  menuText: { color: '#B8C7D6', fontSize: 14, fontWeight: '200', textAlign: 'center' },
+  menuText: { color: '#B8C7D6', fontSize: 15, fontWeight: '200', textAlign: 'center' },
   patronMenuItem: { borderBottomWidth: 1, borderBottomColor: '#1F2933' },
   patronMenuRow: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
   patronBadge: { borderWidth: 1, borderColor: '#168FE0', borderRadius: 4, paddingHorizontal: 7, paddingVertical: 2, backgroundColor: '#168FE0' },
   patronBadgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '200', letterSpacing: 0.5 },
   doneBtn: { backgroundColor: '#303D4B', borderRadius: 22, paddingVertical: 24, alignItems: 'center', marginTop: 16 },
-  doneBtnText: { color: '#B8C7D6', fontSize: 14, fontWeight: '200' },
+  doneBtnText: { color: '#B8C7D6', fontSize: 15, fontWeight: '200' },
   toast: {
     position: 'absolute',
     left: 20,
