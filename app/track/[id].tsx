@@ -8,6 +8,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import MusicActionIcon from '@/components/MusicActionIcon';
 import { ActivityIndicator, Alert, Image, ImageBackground, Linking, Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 type TrackFriend = {
@@ -772,9 +773,9 @@ export default function TrackPage() {
             </View>
           </View>
           <View style={styles.menuQuickActions}>
-            <TouchableOpacity style={styles.menuQuickAction} onPress={() => void toggleCollection('listened')}><Text style={[styles.menuActionIcon, listened && { color: accentColor }]}>◉</Text><Text style={styles.menuActionLabel}>{listened ? 'Listened' : 'Listen'}</Text></TouchableOpacity>
-            <TouchableOpacity style={styles.menuQuickAction} onPress={() => void toggleCollection('liked')}><Text style={[styles.menuActionIcon, liked && { color: accentColor }]}>{liked ? '♥' : '♡'}</Text><Text style={styles.menuActionLabel}>{liked ? 'Liked' : 'Like'}</Text></TouchableOpacity>
-            <TouchableOpacity style={styles.menuQuickAction} onPress={() => void toggleCollection('wantToListen')}><Text style={[styles.menuActionIcon, wantToListen && { color: accentColor }]}>◷</Text><Text style={styles.menuActionLabel}>Want to listen</Text></TouchableOpacity>
+            <TouchableOpacity style={styles.menuQuickAction} onPress={() => void toggleCollection('listened')}><MusicActionIcon type="listened" color={listened ? accentColor : "#ddd"} size={24} /><Text style={styles.menuActionLabel}>{listened ? 'Listened' : 'Listen'}</Text></TouchableOpacity>
+            <TouchableOpacity style={styles.menuQuickAction} onPress={() => void toggleCollection('liked')}><MusicActionIcon type="liked" color={liked ? accentColor : "#ddd"} size={24} /><Text style={styles.menuActionLabel}>{liked ? 'Liked' : 'Like'}</Text></TouchableOpacity>
+            <TouchableOpacity style={styles.menuQuickAction} onPress={() => void toggleCollection('wantToListen')}><MusicActionIcon type="want" color={wantToListen ? accentColor : "#ddd"} size={24} /><Text style={styles.menuActionLabel}>Want to listen</Text></TouchableOpacity>
           </View>
           <View style={styles.menuRatingSection}>
             <Text style={styles.menuRatingTitle}>YOUR RATING</Text>
