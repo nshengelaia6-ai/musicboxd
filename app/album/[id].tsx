@@ -1704,7 +1704,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderTopWidth: 1,
     borderTopColor: '#2a2a2a',
-    alignItems: 'flex-start',
+    alignItems: 'center',
   },
   menuText: { color: 'white', fontSize: 14 },
   patronMenuItem: { borderTopWidth: 1, borderTopColor: '#2a2a2a' },
