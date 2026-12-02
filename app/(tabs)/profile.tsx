@@ -397,8 +397,7 @@ if (Array.isArray(sourceAlbums)) {
   async function pickImage() {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: false,
-      quality: 1,
+      allowsEditing: false,      quality: 1,
     });
 
     if (!result.canceled) {
@@ -797,8 +796,7 @@ if (Array.isArray(sourceAlbums)) {
                       style={[
                         styles.activityCover,
                         { backgroundColor: '#2a2a2a' },
-                      ]}
-                    />
+                      ]}                    />
                   )}
 
                   <View style={styles.activityMeta}>
@@ -1028,20 +1026,28 @@ if (Array.isArray(sourceAlbums)) {
               ))}
             </View>
 
-            <View style={{ marginTop: 18, marginBottom: 6 }}>
-              <Text style={[styles.settingsLabel, { letterSpacing: 1.2 }]}>ARCHIVES</Text>
-            </View>
-
-            <TouchableOpacity
-              style={styles.sheetOption}
-              onPress={() => {
-                setShowSettings(false);
-                router.push('/monthly-favs-archive' as any);
+            <View
+              style={{
+                marginTop: 18,
+                marginBottom: 6,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
               }}
             >
-              <Text style={styles.sheetOptionText}>Monthly Favs Archive</Text>
-              <Text style={{ color: '#777', fontSize: 18 }}>›</Text>
-            </TouchableOpacity>
+              <Text style={[styles.settingsLabel, { letterSpacing: 1.2 }]}>ARCHIVES</Text>
+              <TouchableOpacity
+                onPress={() => {
+                  setShowSettings(false);
+                  router.push('/monthly-favs-archive' as any);
+                }}
+                style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 6 }}
+                accessibilityRole="button"
+              >
+                <Text style={styles.sheetOptionText}>Monthly Favs Archive</Text>
+                <Text style={{ color: '#777', fontSize: 18, marginLeft: 8 }}>›</Text>
+              </TouchableOpacity>
+            </View>
 
             <TouchableOpacity
               style={styles.sheetOption}
@@ -1197,8 +1203,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1.5,
     paddingHorizontal: 20,
     marginTop: 28,
-    marginBottom: 12,
-  },
+    marginBottom: 12,  },
   slotsRow: {
     flexDirection: 'row',
     paddingHorizontal: 20,
@@ -1387,5 +1392,4 @@ const styles = StyleSheet.create({
   },
   stars: { fontSize: 12, marginTop: 2 },
 });
-
 
