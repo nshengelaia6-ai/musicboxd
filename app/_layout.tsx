@@ -2,6 +2,8 @@
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useFonts, Inter_300Light } from '@expo-google-fonts/inter';
+import { Text, TextInput } from 'react-native';
 import 'react-native-reanimated';
 
 import { ThemeContextProvider } from '@/context/ThemeContext';
@@ -13,6 +15,23 @@ export const unstable_settings = {
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
+  const [fontsLoaded] = useFonts({ Inter_300Light });
+
+  if (!fontsLoaded) return null;
+
+  const textDefaults = Text as any;
+  textDefaults.defaultProps = textDefaults.defaultProps || {};
+  textDefaults.defaultProps.style = [
+    textDefaults.defaultProps.style,
+    { fontFamily: 'Inter_300Light' },
+  ];
+
+  const inputDefaults = TextInput as any;
+  inputDefaults.defaultProps = inputDefaults.defaultProps || {};
+  inputDefaults.defaultProps.style = [
+    inputDefaults.defaultProps.style,
+    { fontFamily: 'Inter_300Light' },
+  ];
 
   return (
     <ThemeContextProvider>
