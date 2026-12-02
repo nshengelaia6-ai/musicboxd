@@ -902,7 +902,6 @@ export default function AlbumPage() {
         />
 
         <View style={styles.sheet}>
-          <View style={styles.sheetCard}>
           {album && (
             <View style={styles.menuHeading}>
               <Text style={styles.menuHeadingTitle} numberOfLines={2}>{album.name}</Text>
@@ -910,6 +909,7 @@ export default function AlbumPage() {
             </View>
           )}
 
+          <View style={styles.sheetCard}>
           <View style={styles.sheetActions}>
             <TouchableOpacity
               style={styles.actionBtn}
@@ -921,7 +921,7 @@ export default function AlbumPage() {
                   listened && { backgroundColor: accentColor },
                 ]}
               >
-                <MusicActionIcon type="listened" color={listened ? "#FFFFFF" : "#D5DADF"} />
+                <MusicActionIcon type="listened" color={listened ? "#FFFFFF" : "#D5DADF"} size={48} />
               </View>
               <Text style={styles.actionText}>Listened</Text>
             </TouchableOpacity>
@@ -936,7 +936,7 @@ export default function AlbumPage() {
                   liked && { backgroundColor: accentColor },
                 ]}
               >
-                <MusicActionIcon type="liked" color={liked ? "#FFFFFF" : "#D5DADF"} />
+                <MusicActionIcon type="liked" color={liked ? "#FFFFFF" : "#D5DADF"} size={48} />
               </View>
               <Text style={styles.actionText}>Like</Text>
             </TouchableOpacity>
@@ -951,7 +951,7 @@ export default function AlbumPage() {
                   wantToListen && { backgroundColor: accentColor },
                 ]}
               >
-                <MusicActionIcon type="want" color={wantToListen ? "#FFFFFF" : "#D5DADF"} />
+                <MusicActionIcon type="want" color={wantToListen ? "#FFFFFF" : "#D5DADF"} size={48} />
               </View>
               <Text style={styles.actionText}>Want to Listen</Text>
             </TouchableOpacity>
@@ -1083,7 +1083,6 @@ export default function AlbumPage() {
         />
 
         <View style={styles.sheet}>
-          <View style={styles.sheetCard}>
           {selectedTrack && (
             <View style={styles.menuHeading}>
               <Text style={styles.menuHeadingTitle} numberOfLines={2}>{selectedTrack.name}</Text>
@@ -1091,6 +1090,7 @@ export default function AlbumPage() {
             </View>
           )}
 
+          <View style={styles.sheetCard}>
           <View style={styles.sheetActions}>
             <TouchableOpacity
               style={styles.actionBtn}
@@ -1131,7 +1131,7 @@ export default function AlbumPage() {
                   trackListened && { backgroundColor: accentColor },
                 ]}
               >
-                <MusicActionIcon type="listened" color={trackListened ? "#FFFFFF" : "#D5DADF"} />
+                <MusicActionIcon type="listened" color={trackListened ? "#FFFFFF" : "#D5DADF"} size={48} />
               </View>
               <Text style={styles.actionText}>Listened</Text>
             </TouchableOpacity>
@@ -1173,7 +1173,7 @@ export default function AlbumPage() {
                   trackLiked && { backgroundColor: accentColor },
                 ]}
               >
-                <MusicActionIcon type="liked" color={trackLiked ? "#FFFFFF" : "#D5DADF"} />
+                <MusicActionIcon type="liked" color={trackLiked ? "#FFFFFF" : "#D5DADF"} size={48} />
               </View>
               <Text style={styles.actionText}>Like</Text>
             </TouchableOpacity>
@@ -1214,7 +1214,7 @@ export default function AlbumPage() {
                   trackWantToListen && { backgroundColor: accentColor },
                 ]}
               >
-                <MusicActionIcon type="want" color={trackWantToListen ? "#FFFFFF" : "#D5DADF"} />
+                <MusicActionIcon type="want" color={trackWantToListen ? "#FFFFFF" : "#D5DADF"} size={48} />
               </View>
               <Text style={styles.actionText}>Want to Listen</Text>
             </TouchableOpacity>
