@@ -1250,16 +1250,6 @@ export default function AlbumPage() {
 
           <TouchableOpacity
             style={styles.menuItem}
-            onPress={() => {
-              setTrackMenuVisible(false);
-              openReviews('track', selectedTrack.id, selectedTrack.name, selectedTrack.artists?.[0]?.name || '', album?.images?.[0]?.url || '', album?.id);
-            }}
-          >
-            <Text style={styles.menuText}>Read track reviews</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.menuItem}
             onPress={openListPicker}
           >
             <Text style={styles.menuText}>Add to list</Text>
