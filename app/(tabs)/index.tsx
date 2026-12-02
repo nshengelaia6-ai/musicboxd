@@ -497,8 +497,7 @@ export default function Home() {
       } catch (error) {
         console.log('Spotify track search failed:', error);
 
-        if (!cancelled) {
-          setSearchResults([]);
+        if (!cancelled) {          setSearchResults([]);
           setFormError('Search failed. Please try again.');
         }
       } finally {
@@ -960,10 +959,22 @@ export default function Home() {
                 activeOpacity={0.8}
                 onPress={() => openFriendTrack(item)}
               >
-                <View style={styles.friendActivityHeader}>
-                  <Text style={styles.friendActivityUsername} numberOfLines={1}>
-                    {item.users?.username || 'User'}
+                {!!item.cover_url && (
+                  <Image
+                    source={{ uri: item.cover_url }}
+                    style={styles.friendActivityCover}
+                    resizeMode="cover"
+                  />
+                )}
+                <Text style={styles.friendActivityItemName} numberOfLines={2}>
+                  {item.item_name}
+                </Text>
+                {!!item.artist_name && (
+                  <Text style={styles.friendActivityArtistName} numberOfLines={1}>
+                    {item.artist_name}
                   </Text>
+                )}
+                <View style={styles.friendActivityHeader}>
                   {item.users?.avatar_url ? (
                     <Image source={{ uri: item.users.avatar_url }} style={styles.friendActivityAvatar} />
                   ) : (
@@ -973,14 +984,10 @@ export default function Home() {
                       </Text>
                     </View>
                   )}
+                  <Text style={styles.friendActivityUsername} numberOfLines={1}>
+                    {item.users?.username || 'User'}
+                  </Text>
                 </View>
-                {!!item.cover_url && (
-                  <Image
-                    source={{ uri: item.cover_url }}
-                    style={styles.friendActivityCover}
-                    resizeMode="cover"
-                  />
-                )}
                 {Number(item.rating) > 0 ? (
                   <Text style={styles.friendActivityRating}>
                     {'★'.repeat(Math.floor(Math.min(5, Number(item.rating))))}{Number(item.rating) % 1 ? '½' : ''}
@@ -998,7 +1005,6 @@ export default function Home() {
         )}
 
       </ScrollView>
-
       {/* MONTHLY FAVORITE PICKER */}
       <Modal
         visible={pickerVisible}
@@ -1482,12 +1488,26 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
+    marginTop: 8,
   },
   friendActivityAvatar: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
     backgroundColor: '#303840',
+  },
+  friendActivityItemName: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '600',
+    marginTop: 8,
+    width: 130,
+  },
+  friendActivityArtistName: {
+    color: '#929AA3',
+    fontSize: 11,
+    marginTop: 2,
+    width: 130,
   },
   friendActivityAvatarFallback: {
     alignItems: 'center',
@@ -1598,203 +1618,3 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    marginBottom: 24,
-  },
-  pickerSide: {
-    width: 70,
-  },
-  pickerCancel: {
-    color: '#aaa',
-    fontSize: 16,
-  },
-  pickerTitle: {
-    color: 'white',
-    fontSize: 17,
-    fontWeight: 'bold',
-  },
-  formContent: {
-    paddingHorizontal: 16,
-    paddingBottom: 40,
-  },
-  pickerInput: {
-    backgroundColor: '#2a2a2a',
-    color: 'white',
-    borderRadius: 10,
-    padding: 14,
-    marginBottom: 12,
-    fontSize: 15,
-  },
-  statusText: {
-    color: '#888',
-    fontSize: 14,
-    textAlign: 'center',
-    marginVertical: 20,
-  },
-  searchResult: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: '#292929',
-  },
-  searchCover: {
-    width: 54,
-    height: 54,
-    borderRadius: 6,
-    backgroundColor: '#242424',
-  },
-  searchSongName: {
-    color: 'white',
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  searchArtistName: {
-    color: '#888',
-    fontSize: 12,
-    marginTop: 4,
-  },
-  addTrackButton: {
-    color: '#1DB954',
-    fontSize: 26,
-    paddingHorizontal: 8,
-  },
-  selectedTrack: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    backgroundColor: '#202020',
-    padding: 10,
-    borderRadius: 10,
-    marginBottom: 12,
-  },
-  changeTrackText: {
-    color: '#1DB954',
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  fieldLabel: {
-    color: 'white',
-    fontSize: 14,
-    fontWeight: '600',
-    marginBottom: 8,
-    marginTop: 12,
-  },
-  commentInput: {
-    minHeight: 90,
-    backgroundColor: '#2a2a2a',
-    color: 'white',
-    borderRadius: 10,
-    padding: 14,
-    fontSize: 15,
-    marginBottom: 4,
-  },
-  characterCount: {
-    color: '#777',
-    fontSize: 11,
-    textAlign: 'right',
-  },
-  formError: {
-    color: '#ff8b8b',
-    fontSize: 13,
-    marginTop: 8,
-    marginBottom: 12,
-  },
-  saveButton: {
-    borderRadius: 24,
-    paddingVertical: 15,
-    alignItems: 'center',
-    marginTop: 24,
-  },
-  disabledButton: {
-    opacity: 0.6,
-  },
-  saveButtonText: {
-    color: '#000',
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-  },
-  sheet: {
-    backgroundColor: '#1c1c1e',
-    padding: 24,
-    paddingBottom: 36,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    alignItems: 'center',
-  },
-  sheetCover: {
-    width: 200,
-    height: 200,
-    borderRadius: 12,
-    marginBottom: 16,
-    backgroundColor: '#242424',
-  },
-  sheetTitle: {
-    color: 'white',
-    fontSize: 20,
-    fontWeight: 'bold',
-    textAlign: 'center',
-  },
-  sheetArtist: {
-    color: '#888',
-    fontSize: 15,
-    marginTop: 4,
-    marginBottom: 20,
-    textAlign: 'center',
-  },
-  commentDisplay: {
-    alignSelf: 'stretch',
-    backgroundColor: '#252525',
-    borderRadius: 10,
-    padding: 14,
-    marginBottom: 16,
-  },
-  commentDisplayLabel: {
-    color: '#888',
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 1,
-    marginBottom: 8,
-  },
-  commentDisplayText: {
-    color: 'white',
-    fontSize: 14,
-    lineHeight: 21,
-  },
-  spotifyLink: {
-    marginBottom: 14,
-  },
-  spotifyLinkText: {
-    color: '#1DB954',
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  sheetBtn: {
-    backgroundColor: '#2a2a2a',
-    borderRadius: 24,
-    paddingVertical: 13,
-    alignSelf: 'stretch',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  sheetBtnText: {
-    color: 'white',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  removeButton: {
-    paddingVertical: 12,
-  },
-  removeButtonText: {
-    color: '#ff7777',
-    fontSize: 14,
-  },
-});
-
-
-
-
