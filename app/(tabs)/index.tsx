@@ -966,14 +966,6 @@ export default function Home() {
                     resizeMode="cover"
                   />
                 )}
-                <Text style={styles.friendActivityItemName} numberOfLines={2}>
-                  {item.item_name}
-                </Text>
-                {!!item.artist_name && (
-                  <Text style={styles.friendActivityArtistName} numberOfLines={1}>
-                    {item.artist_name}
-                  </Text>
-                )}
                 <View style={styles.friendActivityHeader}>
                   {item.users?.avatar_url ? (
                     <Image source={{ uri: item.users.avatar_url }} style={styles.friendActivityAvatar} />
@@ -984,9 +976,19 @@ export default function Home() {
                       </Text>
                     </View>
                   )}
-                  <Text style={styles.friendActivityUsername} numberOfLines={1}>
-                    {item.users?.username || 'User'}
-                  </Text>
+                  <View style={styles.friendActivityUserInfo}>
+                    <Text style={styles.friendActivityUsername} numberOfLines={1}>
+                      {item.users?.username || 'User'}
+                    </Text>
+                    <Text style={styles.friendActivityItemName} numberOfLines={2}>
+                      {item.item_name}
+                    </Text>
+                    {!!item.artist_name && (
+                      <Text style={styles.friendActivityArtistName} numberOfLines={1}>
+                        {item.artist_name}
+                      </Text>
+                    )}
+                  </View>
                 </View>
                 {Number(item.rating) > 0 ? (
                   <Text style={styles.friendActivityRating}>
@@ -1485,28 +1487,32 @@ const styles = StyleSheet.create({
   },
   friendActivityHeader: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    marginTop: 8,
+    alignItems: 'flex-start',
+    gap: 8,
+    marginTop: 10,
+  },
+  friendActivityUserInfo: {
+    flex: 1,
+    minWidth: 0,
   },
   friendActivityAvatar: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     backgroundColor: '#303840',
   },
   friendActivityItemName: {
     color: '#FFFFFF',
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '600',
-    marginTop: 8,
-    width: 130,
+    marginTop: 3,
+    width: '100%',
   },
   friendActivityArtistName: {
     color: '#929AA3',
-    fontSize: 11,
+    fontSize: 10,
     marginTop: 2,
-    width: 130,
+    width: '100%',
   },
   friendActivityAvatarFallback: {
     alignItems: 'center',
@@ -1518,6 +1524,8 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   friendActivityUsername: {
+    flex: 1,
+    color: '#FFFFFF',
     flex: 1,
     color: '#FFFFFF',
     fontSize: 12,
