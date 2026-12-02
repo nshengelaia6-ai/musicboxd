@@ -29,10 +29,6 @@ import {
 const DOTS = '\u00B7\u00B7\u00B7';
 const BACK = '\u2039';
 const CHECK = '\u2713';
-const HEART_FILLED = '\u2665';
-const HEART_EMPTY = '\u2661';
-const EYE = '\u{1F441}\uFE0F';
-const CLOCK = '\u{1F550}';
 
 type Friend = {
   id: string;
@@ -1199,7 +1195,7 @@ export default function AlbumPage() {
                   trackWantToListen && { backgroundColor: accentColor },
                 ]}
               >
-                <Text style={styles.actionEmoji}>{CLOCK}</Text>
+                <MusicActionIcon type="want" color="#FFFFFF" />
               </View>
               <Text style={styles.actionText}>Want to Listen</Text>
             </TouchableOpacity>
