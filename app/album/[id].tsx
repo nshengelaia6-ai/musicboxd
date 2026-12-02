@@ -1,5 +1,6 @@
 
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import MusicActionIcon from '@/components/MusicActionIcon';
 import { useAppTheme } from '@/context/ThemeContext';
 import { sendMusicToFriend, shareMusicItem } from '@/utils/sharing';
 import { recordActivity } from '@/utils/activity';
@@ -933,7 +934,7 @@ export default function AlbumPage() {
                   listened && { backgroundColor: accentColor },
                 ]}
               >
-                <Text style={styles.actionEmoji}>{EYE}</Text>
+                <MusicActionIcon type="listened" color="#FFFFFF" />
               </View>
               <Text style={styles.actionText}>Listened</Text>
             </TouchableOpacity>
@@ -948,9 +949,7 @@ export default function AlbumPage() {
                   liked && { backgroundColor: accentColor },
                 ]}
               >
-                <Text style={styles.actionEmoji}>
-                  {liked ? HEART_FILLED : HEART_EMPTY}
-                </Text>
+                <MusicActionIcon type="liked" color="#FFFFFF" />
               </View>
               <Text style={styles.actionText}>Like</Text>
             </TouchableOpacity>
@@ -965,7 +964,7 @@ export default function AlbumPage() {
                   wantToListen && { backgroundColor: accentColor },
                 ]}
               >
-                <Text style={styles.actionEmoji}>{CLOCK}</Text>
+                <MusicActionIcon type="want" color="#FFFFFF" />
               </View>
               <Text style={styles.actionText}>Want to Listen</Text>
             </TouchableOpacity>
@@ -1117,7 +1116,7 @@ export default function AlbumPage() {
                   trackListened && { backgroundColor: accentColor },
                 ]}
               >
-                <Text style={styles.actionEmoji}>{EYE}</Text>
+                <MusicActionIcon type="listened" color="#FFFFFF" />
               </View>
               <Text style={styles.actionText}>Listened</Text>
             </TouchableOpacity>
@@ -1159,9 +1158,7 @@ export default function AlbumPage() {
                   trackLiked && { backgroundColor: accentColor },
                 ]}
               >
-                <Text style={styles.actionEmoji}>
-                  {trackLiked ? HEART_FILLED : HEART_EMPTY}
-                </Text>
+                <MusicActionIcon type="liked" color="#FFFFFF" />
               </View>
               <Text style={styles.actionText}>Like</Text>
             </TouchableOpacity>
