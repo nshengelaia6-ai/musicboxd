@@ -208,7 +208,7 @@ export default function Search() {
 
   // Search Spotify catalog through Supabase Edge Function.
   // No user's Spotify account connection is required.
-  const searchSpotify = async (text: string) => {
+  const searchSpotify = async (text: string, requestedType?: 'track' | 'album') => {
     setQuery(text);
 
     const currentRequest = ++requestId.current;
@@ -229,7 +229,7 @@ export default function Search() {
         {
           body: {
             query: text.trim(),
-            type: isPickMode ? 'album' : musicType,
+            type: isPickMode ? 'album' : (requestedType || musicType),
           },
         }
       );
@@ -929,90 +929,13 @@ export default function Search() {
         </Text>
       )}
 
-      {!isPickMode && (
-        <View style={styles.tabs}>
-          <TouchableOpacity
-            style={[
-              styles.tab,
-              tab === 'music' && styles.tabActive,
-              tab === 'music' && {
-                borderBottomColor: accentColor,
-              },
-            ]}
-            onPress={() => {
-              if (searchDebounce.current) {
-                clearTimeout(searchDebounce.current);
-                searchDebounce.current = null;
-              }
-              ++requestId.current;
-              setTab('music');
-
-              if (query.trim().length >= 2) {
-                searchSpotify(query);
-              }
-            }}
-            accessibilityRole="tab"
-            accessibilityState={{
-              selected: tab === 'music',
-            }}
-          >
-            <Text
-              style={[
-                styles.tabText,
-                tab === 'music' && styles.tabTextActive,
-              ]}
-            >
-              Songs
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.tab,
-              tab === 'people' && styles.tabActive,
-              tab === 'people' && {
-                borderBottomColor: accentColor,
-              },
-            ]}
-            onPress={() => {
-              if (searchDebounce.current) {
-                clearTimeout(searchDebounce.current);
-                searchDebounce.current = null;
-              }
-              ++requestId.current;
-              setTab('people');
-
-              if (query.trim().length >= 2) {
-                searchPeople(query);
-              } else {
-                setPeopleResults([]);
-                setSearchError('');
-              }
-            }}
-            accessibilityRole="tab"
-            accessibilityState={{
-              selected: tab === 'people',
-            }}
-          >
-            <Text
-              style={[
-                styles.tabText,
-                tab === 'people' && styles.tabTextActive,
-              ]}
-            >
-              People
-            </Text>
-          </TouchableOpacity>
-        </View>
-      )}
-
       {tab === 'music' && !isPickMode && (
         <>
           <View style={styles.tabs}>
-            <TouchableOpacity style={[styles.tab, musicType === 'track' && styles.tabActive]} onPress={() => { setMusicType('track'); if (query.trim().length >= 2) searchSpotify(query); }}>
+            <TouchableOpacity style={[styles.tab, musicType === 'track' && styles.tabActive]} onPress={() => { setMusicType('track'); if (query.trim().length >= 2) searchSpotify(query, 'track'); }}>
               <Text style={[styles.tabText, musicType === 'track' && styles.tabTextActive]}>Songs</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={[styles.tab, musicType === 'album' && styles.tabActive]} onPress={() => { setMusicType('album'); if (query.trim().length >= 2) searchSpotify(query); }}>
+            <TouchableOpacity style={[styles.tab, musicType === 'album' && styles.tabActive]} onPress={() => { setMusicType('album'); if (query.trim().length >= 2) searchSpotify(query, 'album'); }}>
               <Text style={[styles.tabText, musicType === 'album' && styles.tabTextActive]}>Albums</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.peopleTab} onPress={() => { setTab('people'); if (query.trim().length >= 2) searchPeople(query); }}>
