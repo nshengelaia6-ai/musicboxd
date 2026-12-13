@@ -1325,7 +1325,7 @@ export default function Home() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingTop: 42,
+    paddingTop: 26,
     width: '100%',
     maxWidth: 1000,
     alignSelf: 'center',
@@ -1342,9 +1342,9 @@ const styles = StyleSheet.create({
   },
   pageTitle: {
     color: 'white',
-    fontSize: 25,
-    fontWeight: '800',
-    letterSpacing: -0.6,
+    fontSize: 20,
+    fontWeight: '600',
+    letterSpacing: -0.4,
     textAlign: 'center',
   },
   homeNav: {
@@ -1360,7 +1360,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 9,
+    paddingVertical: 7,
     borderRadius: 6,
   },
   homeNavTabActive: {
@@ -1368,9 +1368,9 @@ const styles = StyleSheet.create({
   },
   homeNavText: {
     color: '#999',
-    fontSize: 14,
-    fontWeight: '700',
-    letterSpacing: 0.2,
+    fontSize: 12,
+    fontWeight: '500',
+    letterSpacing: 0.1,
   },
   homeNavActive: {
     color: '#fff',
