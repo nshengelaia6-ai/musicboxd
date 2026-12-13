@@ -95,6 +95,7 @@ export default function TabLayout() {
       screenOptions={{
         tabBarActiveTintColor: '#00b4d8',
         headerShown: false,
+        tabBarStyle: { display: 'none' },
       }}
     >
       <Tabs.Screen
