@@ -1,7 +1,7 @@
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { Stack, usePathname, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useFonts, Inter_200ExtraLight } from '@expo-google-fonts/inter';
+import { useFonts, Inter_400Regular } from '@expo-google-fonts/inter';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import 'react-native-reanimated';
 
@@ -55,7 +55,7 @@ function PersistentBottomNavigation() {
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
-  const [fontsLoaded] = useFonts({ Inter_200ExtraLight });
+  const [fontsLoaded] = useFonts({ Inter_400Regular });
 
   if (!fontsLoaded) return null;
 
@@ -63,14 +63,14 @@ export default function RootLayout() {
   textDefaults.defaultProps = textDefaults.defaultProps || {};
   textDefaults.defaultProps.style = [
     textDefaults.defaultProps.style,
-    { fontFamily: 'Inter_200ExtraLight' },
+    { fontFamily: 'Inter_400Regular' },
   ];
 
   const inputDefaults = TextInput as any;
   inputDefaults.defaultProps = inputDefaults.defaultProps || {};
   inputDefaults.defaultProps.style = [
     inputDefaults.defaultProps.style,
-    { fontFamily: 'Inter_200ExtraLight' },
+    { fontFamily: 'Inter_400Regular' },
   ];
 
   return (
