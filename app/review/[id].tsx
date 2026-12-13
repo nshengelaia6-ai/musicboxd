@@ -228,10 +228,6 @@ export default function ReviewDetail() {
     ]);
   }
 
-  function reportReview() {
-    setMenuVisible(false);
-    Alert.alert('Report this review', 'Review reporting is not connected yet. No report has been sent.');
-  }
 
 
   if(loading)return <View style={[styles.screen,{backgroundColor}]}><ActivityIndicator color={accentColor} style={{marginTop:80}}/></View>;
@@ -322,7 +318,6 @@ export default function ReviewDetail() {
             <View style={styles.menuDivider}/>
           </> : null}
           <TouchableOpacity style={styles.menuItem} onPress={()=>void openListPicker()}><Text style={styles.menuItemText}>Add {review.item_type === 'album' ? 'album' : 'song'} to list</Text></TouchableOpacity>
-          {!isOwnReview&&<TouchableOpacity style={styles.menuItem} onPress={reportReview}><Text style={styles.menuItemText}>Report this review</Text></TouchableOpacity>}
           <TouchableOpacity style={styles.menuItem} onPress={()=>void shareReview()}><Text style={styles.menuItemText}>Share</Text></TouchableOpacity>
         </View>
       </TouchableOpacity>
