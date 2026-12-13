@@ -148,7 +148,7 @@ export default function FriendsReviews() {
                         {row.profile?.avatar_url ? <Image source={{ uri: row.profile.avatar_url }} style={styles.avatar} /> : <View style={styles.avatar} />}
                       </View>
                     </View>
-                    {Number(item.rating) > 0 ? <Text style={styles.rating}>{'★'.repeat(Math.floor(Number(item.rating)))}{Number(item.rating) % 1 ? '½' : ''}</Text> : null}
+                    {Number(item.rating) > 0 ? <View style={styles.ratingRow}><Text style={styles.rating}>{'★'.repeat(Math.floor(Number(item.rating)))}{Number(item.rating) % 1 ? '½' : ''}</Text><Text style={styles.likeMark}>♥</Text></View> : null}
                     <View style={styles.reviewLayout}>
                       {cover ? <Image source={{ uri: cover }} style={styles.cover} /> : <View style={styles.cover} />}
                       <View style={styles.details}>
@@ -166,30 +166,32 @@ export default function FriendsReviews() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, paddingTop: 26 },
+  container: { flex: 1, paddingTop: 26, backgroundColor: '#14181c' },
   brandHeader: { paddingHorizontal: 16, paddingTop: 0, paddingBottom: 10, alignItems: 'center', justifyContent: 'center' },
-  brand: { color: '#fff', fontSize: 20, fontWeight: '600', letterSpacing: -0.4, textAlign: 'center' },
-  nav: { flexDirection: 'row', alignItems: 'stretch', marginHorizontal: 16, marginBottom: 18, padding: 4, borderRadius: 8, backgroundColor: '#292929' },
+  brand: { color: '#fff', fontSize: 21, fontWeight: '700', letterSpacing: -0.5, textAlign: 'center' },
+  nav: { flexDirection: 'row', alignItems: 'stretch', marginHorizontal: 16, marginBottom: 0, padding: 4, borderRadius: 8, backgroundColor: '#292929' },
   navTab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 7, borderRadius: 6 },
   navTabActive: { backgroundColor: '#555555' },
   navText: { color: '#999', fontSize: 12, fontWeight: '500', letterSpacing: 0.1 },
   activeText: { color: '#fff' },
-  feedHeading: { color: '#fff', fontSize: 13, fontWeight: '600', marginHorizontal: 16, marginTop: 0, marginBottom: 2, textAlign: 'left' },
-  content: { padding: 16, paddingTop: 6, paddingBottom: 32 },
-  card: { paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#252525' },
+  feedHeading: { color: '#fff', fontSize: 16, fontWeight: '700', marginHorizontal: 16, marginTop: 24, marginBottom: 18, textAlign: 'left' },
+  content: { paddingHorizontal: 16, paddingTop: 0, paddingBottom: 32 },
+  card: { paddingVertical: 18, borderBottomWidth: 1, borderBottomColor: '#293039' },
   cardInner: { flex: 1 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 7, marginBottom: 4 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 5 },
   songTitleGroup: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: 7 },
-  reviewLayout: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  cover: { width: 76, height: 76, borderRadius: 6, backgroundColor: '#252525' },
+  reviewLayout: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, marginTop: 9 },
+  cover: { width: 84, height: 84, borderRadius: 5, backgroundColor: '#252525' },
   details: { flex: 1, minWidth: 0 },
-  authorRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4, flexShrink: 1, maxWidth: '35%' },
-  avatar: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#333' },
-  username: { color: '#aaa', fontSize: 10, flexShrink: 1 },
-  song: { color: '#fff', fontSize: 16, fontWeight: '700', flexShrink: 1 },
-  releaseYear: { color: '#999', fontSize: 12 },
-  artist: { color: '#999', fontSize: 12, marginTop: 2 },
-  rating: { color: '#9BA7B2', marginTop: 0, marginBottom: 10 },
-  review: { color: '#ddd', fontSize: 14, lineHeight: 20, marginTop: 7 },
+  authorRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 5, flexShrink: 1, maxWidth: '38%' },
+  avatar: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#333' },
+  username: { color: '#9daab6', fontSize: 11, flexShrink: 1 },
+  song: { color: '#c8d2dc', fontSize: 16, fontWeight: '700', flexShrink: 1 },
+  releaseYear: { color: '#8f9aa5', fontSize: 12 },
+  artist: { color: '#9daab6', fontSize: 12, marginTop: 1 },
+  ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 9, marginTop: 0, marginBottom: 0 },
+  rating: { color: '#00c853', fontSize: 17, fontWeight: '700' },
+  likeMark: { color: '#ff8a00', fontSize: 17 },
+  review: { color: '#aebbc8', fontSize: 13, lineHeight: 19, marginTop: 5 },
   empty: { color: '#888', textAlign: 'center', padding: 28, marginTop: 20 },
 });
