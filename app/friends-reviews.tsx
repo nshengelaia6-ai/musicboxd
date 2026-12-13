@@ -66,7 +66,6 @@ export default function FriendsReviews() {
           return;
         }
 
-        const reviewIds = writtenReviews.map(row => row.id);
         const authorIds = [...new Set(writtenReviews.map(row => row.user_id))];
         const [usersResult, likedActivityResult] = await Promise.all([
           supabase.from('users').select('id,username,avatar_url').in('id', authorIds),
