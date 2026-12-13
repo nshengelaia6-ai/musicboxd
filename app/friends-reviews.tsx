@@ -68,19 +68,19 @@ export default function FriendsReviews() {
 
         const reviewIds = writtenReviews.map(row => row.id);
         const authorIds = [...new Set(writtenReviews.map(row => row.user_id))];
-        const [usersResult, likesResult] = await Promise.all([
+        const [usersResult, likedActivityResult] = await Promise.all([
           supabase.from('users').select('id,username,avatar_url').in('id', authorIds),
-          supabase.from('music_review_likes').select('review_id').in('review_id', reviewIds),
+          supabase.from('user_activity').select('user_id,item_key').eq('activity_type', 'liked').in('user_id', authorIds),
         ]);
         if (usersResult.error) throw usersResult.error;
-        if (likesResult.error) throw likesResult.error;
+        if (likedActivityResult.error) throw likedActivityResult.error;
 
         const userMap = new Map((usersResult.data || []).map((person: any) => [person.id, person]));
-        const likedReviewIds = new Set((likesResult.data || []).map((like: any) => String(like.review_id)));
+        const likedItems = new Set((likedActivityResult.data || []).map((like: any) => String(like.user_id) + ':' + String(like.item_key)));
         const enriched = writtenReviews.map(row => ({
           ...row,
           profile: userMap.get(row.user_id),
-          likedByAuthor: likedReviewIds.has(String(row.id)),
+          likedByAuthor: likedItems.has(String(row.user_id) + ':' + String(row.item_id)),
         }));
         if (active) setItems(enriched);
       } catch (e: any) {
