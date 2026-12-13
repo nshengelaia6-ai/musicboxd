@@ -35,6 +35,10 @@ export default function Search() {
   const [recentSearches, setRecentSearches] = useState<any[]>([]);
   const [recentPeople, setRecentPeople] = useState<any[]>([]);
   const [tab, setTab] = useState<'music' | 'people'>('music');
+  const [musicType, setMusicType] = useState<'track' | 'album'>('track');
+  const [browseOpen, setBrowseOpen] = useState(false);
+  const [browseBy, setBrowseBy] = useState('');
+  const [browseValue, setBrowseValue] = useState('');
   const [peopleResults, setPeopleResults] = useState<any[]>([]);
   const [followingIds, setFollowingIds] = useState<Set<string>>(new Set());
   const [lists, setLists] = useState<any[]>([]);
@@ -225,9 +229,7 @@ export default function Search() {
         {
           body: {
             query: text.trim(),
-            type: isPickMode
-              ? 'album'
-              : 'track,album,artist',
+            type: isPickMode ? 'album' : musicType,
           },
         }
       );
@@ -250,13 +252,6 @@ export default function Search() {
           }))
         );
       } else {
-        const artists = (data.artists?.items || []).map(
-          (item: any) => ({
-            ...item,
-            _type: 'artist',
-          })
-        );
-
         const albums = (data.albums?.items || []).map(
           (item: any) => ({
             ...item,
@@ -300,7 +295,7 @@ export default function Search() {
           return 0;
         };
 
-        const combinedResults = [...tracks, ...albums, ...artists];
+        const combinedResults = musicType === 'album' ? albums : tracks;
         combinedResults.sort(
           (a, b) => getMatchScore(b) - getMatchScore(a)
         );
@@ -967,7 +962,7 @@ export default function Search() {
                 tab === 'music' && styles.tabTextActive,
               ]}
             >
-              Music
+              Songs
             </Text>
           </TouchableOpacity>
 
@@ -1009,6 +1004,32 @@ export default function Search() {
             </Text>
           </TouchableOpacity>
         </View>
+      )}
+
+      {tab === 'music' && !isPickMode && (
+        <>
+          <View style={styles.tabs}>
+            <TouchableOpacity style={[styles.tab, musicType === 'track' && styles.tabActive]} onPress={() => { setMusicType('track'); if (query.trim().length >= 2) searchSpotify(query); }}>
+              <Text style={[styles.tabText, musicType === 'track' && styles.tabTextActive]}>Songs</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={[styles.tab, musicType === 'album' && styles.tabActive]} onPress={() => { setMusicType('album'); if (query.trim().length >= 2) searchSpotify(query); }}>
+              <Text style={[styles.tabText, musicType === 'album' && styles.tabTextActive]}>Albums</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.peopleTab} onPress={() => { setTab('people'); if (query.trim().length >= 2) searchPeople(query); }}>
+              <Text style={styles.peopleTabText}>People</Text>
+            </TouchableOpacity>
+          </View>
+          <TouchableOpacity style={styles.browseButton} onPress={() => setBrowseOpen(true)}>
+            <Text style={styles.browseLabel}>Browse by</Text>
+            <Text style={styles.browseValue}>{browseBy || 'Choose a category'}  ▾</Text>
+          </TouchableOpacity>
+          {!!browseBy && !['Most Popular', 'Highest Rated'].includes(browseBy) && (
+            <View style={styles.browseInputRow}>
+              <TextInput style={styles.browseInput} value={browseValue} onChangeText={setBrowseValue} placeholder={`Enter ${browseBy.toLowerCase()}...`} placeholderTextColor="#666" />
+              <TouchableOpacity style={styles.browseApply} onPress={() => { const value = browseValue.trim(); if (!value) return; const searchTerm = browseBy === 'Release Date' ? `year:${value}` : browseBy === 'Genre' ? `genre:${value}` : value; setQuery(searchTerm); searchSpotify(searchTerm); }}><Text style={styles.browseApplyText}>Go</Text></TouchableOpacity>
+            </View>
+          )}
+        </>
       )}
 
       {tab === 'people' && !isPickMode ? (
@@ -1158,6 +1179,18 @@ export default function Search() {
             />
           )}
         </>
+      )}
+
+      {!isPickMode && (
+        <Modal visible={browseOpen} transparent animationType="fade" onRequestClose={() => setBrowseOpen(false)}>
+          <Pressable style={styles.overlay} onPress={() => setBrowseOpen(false)} />
+          <View style={styles.browseSheet}>
+            <Text style={styles.sheetTitle}>Browse by</Text>
+            {['Release Date', 'Genre', 'Country', 'Language', 'Most Popular', 'Highest Rated'].map((category) => (
+              <TouchableOpacity key={category} style={styles.browseOption} onPress={() => { setBrowseBy(category); setBrowseValue(''); setBrowseOpen(false); if (category === 'Most Popular') { setResults((current) => [...current].sort((a,b) => (b.popularity || 0) - (a.popularity || 0))); } else if (category === 'Release Date') { setResults((current) => [...current].sort((a,b) => String(b.release_date || '').localeCompare(String(a.release_date || '')))); } else if (category === 'Highest Rated') { setSearchError('Highest Rated will appear once Musicboxd review ratings are available for these results.'); } }}><Text style={styles.browseOptionText}>{category}</Text></TouchableOpacity>
+            ))}
+          </View>
+        </Modal>
       )}
 
       {!isPickMode && (
@@ -1360,6 +1393,18 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontWeight: 'bold',
   },
+  peopleTab: { paddingHorizontal: 12, justifyContent: 'center' },
+  peopleTabText: { color: '#888', fontSize: 13 },
+  browseButton: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#202020', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 11, marginBottom: 10 },
+  browseLabel: { color: '#888', fontSize: 12 },
+  browseValue: { color: '#ddd', fontSize: 13 },
+  browseInputRow: { flexDirection: 'row', gap: 8, marginBottom: 10 },
+  browseInput: { flex: 1, backgroundColor: '#222', color: '#fff', borderRadius: 7, paddingHorizontal: 11, paddingVertical: 9 },
+  browseApply: { backgroundColor: '#333', borderRadius: 7, paddingHorizontal: 16, justifyContent: 'center' },
+  browseApplyText: { color: '#fff', fontSize: 13 },
+  browseSheet: { backgroundColor: '#1b1b1b', marginHorizontal: 24, marginTop: 'auto', marginBottom: 'auto', borderRadius: 12, padding: 18 },
+  browseOption: { paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: '#303030' },
+  browseOptionText: { color: '#eee', fontSize: 14 },
   recentHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
