@@ -854,7 +854,7 @@ export default function Home() {
         <View style={styles.headingRow}>
           <Text style={styles.headingInline}>Friends&apos; Monthly Favs</Text>
           <TouchableOpacity onPress={() => router.push('/friends-monthly-favs' as any)} accessibilityRole="button" hitSlop={10}>
-            <Text style={{ color: accentColor, fontSize: 25, fontWeight: '400' }}>›</Text>
+            <Text style={styles.sectionArrow}>›</Text>
           </TouchableOpacity>
         </View>
         {friendsMonthlyLoading ? (
@@ -1392,8 +1392,8 @@ const styles = StyleSheet.create({
   },
   headingInline: {
     color: 'white',
-    fontSize: 20,
-    fontWeight: 'bold',
+    fontSize: 18,
+    fontWeight: '600',
   },
   monthLabel: {
     color: '#888',
@@ -1402,39 +1402,39 @@ const styles = StyleSheet.create({
   favoritesRow: {
     flexDirection: 'row',
     paddingHorizontal: 16,
-    gap: 12,
+    gap: 9,
     marginBottom: 8,
   },
   favItem: {
-    width: 112,
+    width: 96,
     marginBottom: 8,
   },
   friendsFavItem: {
-    width: 100,
+    width: 88,
     marginBottom: 8,
   },
   friendsFavCover: {
-    width: 100,
-    height: 100,
+    width: 88,
+    height: 88,
     borderRadius: 5,
     backgroundColor: '#1a1a1a',
   },
   favCover: {
-    width: 112,
-    height: 112,
+    width: 96,
+    height: 96,
     borderRadius: 5,
     backgroundColor: '#1a1a1a',
   },
   favPlus: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(29,185,84,0.12)',
-    borderWidth: 1.5,
-    borderColor: '#1DB954',
+    backgroundColor: '#242424',
+    borderWidth: 1,
+    borderColor: '#444444',
   },
   favPlusText: {
-    color: '#1DB954',
-    fontSize: 42,
+    color: '#888888',
+    fontSize: 34,
     fontWeight: '300',
   },
   favUser: {
@@ -1473,7 +1473,7 @@ const styles = StyleSheet.create({
     fontSize: 42,
   },
   friendActivityCard: {
-    width: 150,
+    width: 126,
     minHeight: 76,
     marginLeft: 12,
     marginBottom: 8,
@@ -1491,9 +1491,9 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   friendActivityAvatar: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
     backgroundColor: '#303840',
   },
   friendActivityItemName: {
@@ -1524,9 +1524,9 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   friendActivityCover: {
-    width: 130,
-    height: 130,
-    borderRadius: 6,
+    width: 108,
+    height: 108,
+    borderRadius: 5,
     marginTop: 10,
     alignSelf: 'center',
     backgroundColor: '#242A30',
@@ -1561,13 +1561,13 @@ const styles = StyleSheet.create({
     lineHeight: 15,
   },
   card: {
-    width: 112,
-    marginLeft: 12,
+    width: 96,
+    marginLeft: 10,
     marginBottom: 8,
   },
   cover: {
-    width: 112,
-    height: 112,
+    width: 96,
+    height: 96,
     borderRadius: 5,
     backgroundColor: '#1a1a1a',
   },
