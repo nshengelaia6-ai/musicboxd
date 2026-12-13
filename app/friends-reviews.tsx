@@ -4,35 +4,25 @@ import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
-async function loadFriendReviewRows(friendIds: string[]) {
-  const rows: any[] = [];
-  const pageSize = 500;
-  let from = 0;
-
-  while (true) {
-    const { data, error } = await supabase
-      .from('user_activity')
-      .select('id,user_id,item_key,data,created_at')
-      .eq('activity_type', 'reviewed')
-      .in('user_id', friendIds)
-      .order('created_at', { ascending: false })
-      .range(from, from + pageSize - 1);
-
-    if (error) throw error;
-
-    const page = data || [];
-    rows.push(...page);
-    if (page.length < pageSize) break;
-    from += pageSize;
-  }
-
-  return rows;
-}
+type FriendReview = {
+  id: string;
+  user_id: string;
+  item_type: 'album' | 'track';
+  item_id: string;
+  item_name: string;
+  artist_name: string;
+  cover_url: string | null;
+  rating: number;
+  review_text: string;
+  updated_at: string;
+  profile?: { username: string | null; avatar_url: string | null };
+  likedByAuthor?: boolean;
+};
 
 export default function FriendsReviews() {
   const router = useRouter();
   const { backgroundColor, accentColor } = useAppTheme();
-  const [items, setItems] = useState<any[]>([]);
+  const [items, setItems] = useState<FriendReview[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -42,71 +32,64 @@ export default function FriendsReviews() {
       setLoading(true);
       setError('');
       try {
-        const { data: auth } = await supabase.auth.getUser();
+        const { data: auth, error: authError } = await supabase.auth.getUser();
+        if (authError) throw authError;
         if (!auth.user) throw new Error('Please sign in to see friends’ reviews.');
 
         const { data: relations, error: relationError } = await supabase
-          .from('friendships').select('friend_id').eq('user_id', auth.user.id);
+          .from('friendships')
+          .select('friend_id')
+          .eq('user_id', auth.user.id);
         if (relationError) throw relationError;
 
-        const ids = [...new Set((relations || []).map((row: any) => row.friend_id).filter(Boolean))];
-        if (!ids.length) {
+        const friendIds = [...new Set((relations || []).map((row: any) => String(row.friend_id || '')).filter(Boolean))];
+        if (!friendIds.length) {
           if (active) setItems([]);
           return;
         }
 
-        const [reviewRows, usersResult, musicReviewsResult] = await Promise.all([
-          loadFriendReviewRows(ids),
-          supabase.from('users').select('id,username,avatar_url').in('id', ids),
-          supabase.from('music_reviews').select('id,user_id,item_id').eq('item_type', 'track').in('user_id', ids),
+        // Read reviews from the canonical table so both album and track reviews appear,
+        // and every card has a real music_reviews ID for its detail page.
+        const { data: reviewRows, error: reviewsError } = await supabase
+          .from('music_reviews')
+          .select('id,user_id,item_type,item_id,item_name,artist_name,cover_url,rating,review_text,updated_at')
+          .in('user_id', friendIds)
+          .order('updated_at', { ascending: false })
+          .limit(100);
+        if (reviewsError) throw reviewsError;
+
+        const writtenReviews = (reviewRows || []).filter((row: any) =>
+          typeof row.review_text === 'string' && row.review_text.trim().length > 0
+        ) as FriendReview[];
+        if (!writtenReviews.length) {
+          if (active) setItems([]);
+          return;
+        }
+
+        const reviewIds = writtenReviews.map(row => row.id);
+        const authorIds = [...new Set(writtenReviews.map(row => row.user_id))];
+        const [usersResult, likesResult] = await Promise.all([
+          supabase.from('users').select('id,username,avatar_url').in('id', authorIds),
+          supabase.from('music_review_likes').select('review_id').in('review_id', reviewIds),
         ]);
         if (usersResult.error) throw usersResult.error;
-        if (musicReviewsResult.error) throw musicReviewsResult.error;
+        if (likesResult.error) throw likesResult.error;
 
-        const userMap = new Map((usersResult.data || []).map((user: any) => [user.id, user]));
-        const reviewMap = new Map((musicReviewsResult.data || []).map((review: any) => [String(review.user_id) + ':' + String(review.item_id), review.id]));
-        const seenReviews = new Set<string>();
-        const rows = reviewRows
-          .filter((row: any) => row.data?.type === 'track' && (row.data?.review || Number(row.data?.rating) > 0))
-          .filter((row: any) => {
-            const key = String(row.user_id) + ':' + String(row.item_key);
-            if (seenReviews.has(key)) return false;
-            seenReviews.add(key);
-            return true;
-          })
-          .slice(0, 50);
-
-        const releaseYears = await Promise.all(rows.map(async (row: any) => {
-          const item = row.data || {};
-          const storedDate = item.release_date || item.releaseDate || item.albumReleaseDate;
-          if (storedDate) return String(storedDate).slice(0, 4);
-          try {
-            const { data, error } = await supabase.functions.invoke('spotify-search', {
-              body: { action: 'track', id: String(row.item_key) },
-            });
-            if (error || data?.error) return '';
-            const date = data?.album?.release_date || data?.release_date;
-            return date ? String(date).slice(0, 4) : '';
-          } catch {
-            return '';
-          }
-        }));
-
-        const enrichedRows = rows.map((row: any, index: number) => ({
+        const userMap = new Map((usersResult.data || []).map((person: any) => [person.id, person]));
+        const likedReviewIds = new Set((likesResult.data || []).map((like: any) => String(like.review_id)));
+        const enriched = writtenReviews.map(row => ({
           ...row,
-          releaseYear: releaseYears[index],
-          updated_at: row.created_at,
           profile: userMap.get(row.user_id),
-          reviewId: reviewMap.get(String(row.user_id) + ':' + String(row.item_key)),
+          likedByAuthor: likedReviewIds.has(String(row.id)),
         }));
-        if (active) setItems(enrichedRows);
+        if (active) setItems(enriched);
       } catch (e: any) {
         if (active) setError(e?.message || 'Could not load friends’ reviews.');
       } finally {
         if (active) setLoading(false);
       }
     }
-    load();
+    void load();
     return () => { active = false; };
   }, []));
 
@@ -125,41 +108,35 @@ export default function FriendsReviews() {
       {loading ? <ActivityIndicator color={accentColor} style={{ marginTop: 36 }} /> :
         error ? <Text style={styles.empty}>{error}</Text> :
         <ScrollView contentContainerStyle={styles.content}>
-          {items.length === 0 ? <Text style={styles.empty}>Your friends’ song reviews will appear here.</Text> :
-            items.map((row) => {
-              const item = row.data || {};
-              const cover = item.albumCover || item.cover || item.cover_url;
-              return (
-                <TouchableOpacity
-                  key={row.id}
-                  activeOpacity={0.85}
-                  style={styles.card}
-                  disabled={!row.reviewId}
-                  onPress={() => router.push({ pathname: '/review/[id]', params: { id: String(row.reviewId) } } as any)}
-                >
-                  <View style={styles.cardInner}>
-                    <View style={styles.titleRow}>
-                      <View style={styles.songTitleGroup}>
-                        <Text style={styles.song} numberOfLines={2}>{item.name || 'Untitled song'}</Text>
-                        {!!row.releaseYear && <Text style={styles.releaseYear}>{row.releaseYear}</Text>}
-                      </View>
-                      <View style={styles.authorRow}>
-                        <Text style={styles.username} numberOfLines={1}>{String(row.profile?.username || 'Music lover').replace(/^@+/, '')}</Text>
-                        {row.profile?.avatar_url ? <Image source={{ uri: row.profile.avatar_url }} style={styles.avatar} /> : <View style={styles.avatar} />}
-                      </View>
+          {items.length === 0 ? <Text style={styles.empty}>Your friends’ album and song reviews will appear here.</Text> :
+            items.map((item) => (
+              <TouchableOpacity
+                key={item.id}
+                activeOpacity={0.85}
+                style={styles.card}
+                onPress={() => router.push({ pathname: '/review/[id]', params: { id: String(item.id) } } as any)}
+              >
+                <View style={styles.cardInner}>
+                  <View style={styles.titleRow}>
+                    <View style={styles.songTitleGroup}>
+                      <Text style={styles.song} numberOfLines={2}>{item.item_name || (item.item_type === 'album' ? 'Untitled album' : 'Untitled song')}</Text>
                     </View>
-                    {Number(item.rating) > 0 ? <View style={styles.ratingRow}><Text style={styles.rating}>{'★'.repeat(Math.floor(Number(item.rating)))}{Number(item.rating) % 1 ? '½' : ''}</Text><Text style={styles.likeMark}>♥</Text></View> : null}
-                    <View style={styles.reviewLayout}>
-                      {cover ? <Image source={{ uri: cover }} style={styles.cover} /> : <View style={styles.cover} />}
-                      <View style={styles.details}>
-                        <Text style={styles.artist}>{item.albumArtist || item.artist || ''}</Text>
-                        {!!item.review && <Text style={styles.review}>{item.review}</Text>}
-                      </View>
+                    <View style={styles.authorRow}>
+                      <Text style={styles.username} numberOfLines={1}>{String(item.profile?.username || 'Music lover').replace(/^@+/, '')}</Text>
+                      {item.profile?.avatar_url ? <Image source={{ uri: item.profile.avatar_url }} style={styles.avatar} /> : <View style={styles.avatar} />}
                     </View>
                   </View>
-                </TouchableOpacity>
-              );
-            })}
+                  {Number(item.rating) > 0 ? <View style={styles.ratingRow}><Text style={styles.rating}>{'★'.repeat(Math.floor(Number(item.rating)))}{Number(item.rating) % 1 ? '½' : ''}</Text>{item.likedByAuthor ? <Text style={styles.likeMark}>♥</Text> : null}</View> : null}
+                  <View style={styles.reviewLayout}>
+                    {item.cover_url ? <Image source={{ uri: item.cover_url }} style={styles.cover} /> : <View style={styles.cover} />}
+                    <View style={styles.details}>
+                      <Text style={styles.artist}>{item.artist_name || (item.item_type === 'album' ? 'Album' : 'Track')}</Text>
+                      <Text style={styles.review}>{item.review_text}</Text>
+                    </View>
+                  </View>
+                </View>
+              </TouchableOpacity>
+            ))}
         </ScrollView>}
     </View>
   );
@@ -187,7 +164,6 @@ const styles = StyleSheet.create({
   avatar: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#333' },
   username: { color: '#9daab6', fontSize: 11, flexShrink: 1 },
   song: { color: '#c8d2dc', fontSize: 14, fontWeight: '600', letterSpacing: -0.2, flexShrink: 1 },
-  releaseYear: { color: '#8f9aa5', fontSize: 12 },
   artist: { color: '#9daab6', fontSize: 12, marginTop: 1 },
   ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 9, marginTop: 0, marginBottom: 0 },
   rating: { color: '#00c853', fontSize: 17, fontWeight: '700' },
