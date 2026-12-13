@@ -1331,7 +1331,8 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   content: {
-    paddingBottom: 32,
+    flexGrow: 1,
+    paddingBottom: 124,
   },
   header: {
     alignItems: 'center',
