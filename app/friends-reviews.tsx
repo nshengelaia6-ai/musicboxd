@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
   authorRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 5, flexShrink: 1, maxWidth: '38%' },
   avatar: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#333' },
   username: { color: '#9daab6', fontSize: 11, flexShrink: 1 },
-  song: { color: '#aebbc8', fontSize: 14, fontWeight: '500', letterSpacing: -0.2, flexShrink: 1 },
+  song: { color: '#c8d2dc', fontSize: 14, fontWeight: '600', letterSpacing: -0.2, flexShrink: 1 },
   releaseYear: { color: '#8f9aa5', fontSize: 12 },
   artist: { color: '#9daab6', fontSize: 12, marginTop: 1 },
   ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 9, marginTop: 0, marginBottom: 0 },
