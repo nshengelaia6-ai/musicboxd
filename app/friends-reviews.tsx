@@ -121,6 +121,7 @@ export default function FriendsReviews() {
         <View style={[styles.navTab, styles.navTabActive]}><Text style={[styles.navText, styles.activeText]}>Reviews</Text></View>
         <TouchableOpacity style={styles.navTab} onPress={() => router.replace('/friends-lists' as any)}><Text style={styles.navText}>Lists</Text></TouchableOpacity>
       </View>
+      <Text style={styles.feedHeading}>New from Friends</Text>
       {loading ? <ActivityIndicator color={accentColor} style={{ marginTop: 36 }} /> :
         error ? <Text style={styles.empty}>{error}</Text> :
         <ScrollView contentContainerStyle={styles.content}>
@@ -173,7 +174,8 @@ const styles = StyleSheet.create({
   navTabActive: { backgroundColor: '#555555' },
   navText: { color: '#999', fontSize: 12, fontWeight: '500', letterSpacing: 0.1 },
   activeText: { color: '#fff' },
-  content: { padding: 16, paddingBottom: 32 },
+  feedHeading: { color: '#fff', fontSize: 15, fontWeight: '600', marginHorizontal: 16, marginTop: 0, marginBottom: 2, textAlign: 'left' },
+  content: { padding: 16, paddingTop: 6, paddingBottom: 32 },
   card: { paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#252525' },
   cardInner: { flex: 1 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 4 },
