@@ -854,7 +854,7 @@ export default function Home() {
         <View style={styles.headingRow}>
           <Text style={styles.headingInline}>Friends&apos; Monthly Favs</Text>
           <TouchableOpacity onPress={() => router.push('/friends-monthly-favs' as any)} accessibilityRole="button" hitSlop={10}>
-            <Text style={styles.sectionArrow}>›</Text>
+            <Text style={{ color: '#888888', fontSize: 25, fontWeight: '400' }}>›</Text>
           </TouchableOpacity>
         </View>
         {friendsMonthlyLoading ? (
@@ -915,7 +915,7 @@ export default function Home() {
             accessibilityRole="button"
             hitSlop={10}
           >
-            <Text style={{ color: accentColor, fontSize: 25, fontWeight: '400' }}>›</Text>
+            <Text style={{ color: '#888888', fontSize: 25, fontWeight: '400' }}>›</Text>
           </TouchableOpacity>
         </View>
         {friendFeedLoading ? (
