@@ -212,7 +212,7 @@ export default function FriendsLists() {
       <View style={styles.nav}>
         <TouchableOpacity style={styles.navTab} onPress={() => router.replace('/(tabs)' as any)}><Text style={styles.navText}>Songs</Text></TouchableOpacity>
         <TouchableOpacity style={styles.navTab} onPress={() => router.replace('/friends-reviews' as any)}><Text style={styles.navText}>Reviews</Text></TouchableOpacity>
-        <View style={[styles.navTab, styles.navTabActive, { borderBottomColor: accentColor }]}><Text style={[styles.navText, styles.activeText, { color: accentColor }]}>Lists</Text></View>
+        <View style={[styles.navTab, styles.navTabActive]}><Text style={[styles.navText, styles.activeText]}>Lists</Text></View>
       </View>
       {loading ? <ActivityIndicator color={accentColor} style={{ marginTop: 36 }} /> :
         error ? <Text style={styles.empty}>{error}</Text> :
@@ -226,13 +226,13 @@ export default function FriendsLists() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  brandHeader: { paddingTop: 58, paddingHorizontal: 20, paddingBottom: 12, alignItems: 'center', justifyContent: 'center' },
-  brand: { color: '#fff', fontSize: 25, fontWeight: '800', letterSpacing: -0.6, textAlign: 'center' },
-  nav: { flexDirection: 'row', alignItems: 'stretch', borderBottomWidth: 1, borderBottomColor: '#292929' },
-  navTab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 12, borderBottomWidth: 2, borderBottomColor: 'transparent', marginBottom: -1 },
-  navTabActive: { borderBottomWidth: 2 },
-  navText: { color: '#888', fontSize: 14, fontWeight: '700', letterSpacing: 0.2 },
+  container: { flex: 1, paddingTop: 26 },
+  brandHeader: { paddingHorizontal: 16, paddingTop: 0, paddingBottom: 10, alignItems: 'center', justifyContent: 'center' },
+  brand: { color: '#fff', fontSize: 20, fontWeight: '600', letterSpacing: -0.4, textAlign: 'center' },
+  nav: { flexDirection: 'row', alignItems: 'stretch', marginHorizontal: 16, marginBottom: 18, padding: 4, borderRadius: 8, backgroundColor: '#292929' },
+  navTab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 7, borderRadius: 6 },
+  navTabActive: { backgroundColor: '#555555' },
+  navText: { color: '#999', fontSize: 12, fontWeight: '500', letterSpacing: 0.1 },
   activeText: { color: '#fff' },
   content: { paddingHorizontal: 16, paddingTop: 18, paddingBottom: 36 },
   section: { marginBottom: 24 },
