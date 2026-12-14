@@ -23,10 +23,6 @@ function getMonthKey() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 }
 
-function countWords(value: string) {
-  return value.trim().split(/\s+/).filter(Boolean).length;
-}
-
 async function loadFriendActivityRows(friendIds: string[]) {
   if (friendIds.length === 0) return [];
 
@@ -77,6 +73,7 @@ export default function Home() {
   const [searchingTracks, setSearchingTracks] = useState(false);
   const [selectedTrack, setSelectedTrack] = useState<any>(null);
   const [comment, setComment] = useState('');
+  const [editingCommentOnly, setEditingCommentOnly] = useState(false);
   const [savingFavorite, setSavingFavorite] = useState(false);
   const [formError, setFormError] = useState('');
   const [, setSessionVersion] = useState(0);
@@ -565,6 +562,7 @@ export default function Home() {
   }, [searchQuery, pickerVisible, selectedTrack]);
 
   function openPicker(index: number) {
+    setEditingCommentOnly(false);
     setActiveFavIndex(index);
     setSearchQuery('');
     setSearchResults([]);
@@ -668,12 +666,32 @@ export default function Home() {
       setSearchQuery('');
       setSearchResults([]);
       setComment('');
+      setEditingCommentOnly(false);
     } catch (error) {
       console.log('Failed to save monthly favorite', error);
       setFormError('Could not save your favorite. Please try again.');
     } finally {
       setSavingFavorite(false);
     }
+  }
+
+  function editFavoriteComment() {
+    const favorite = monthlyFavs[activeFavIndex];
+    if (!favorite) return;
+    setSelectedTrack({
+      id: favorite.id,
+      name: favorite.name,
+      artists: [{ name: favorite.artist || '' }],
+      album: { images: favorite.cover ? [{ url: favorite.cover }] : [] },
+      external_urls: { spotify: favorite.spotifyUrl || '' },
+    });
+    setSearchQuery('');
+    setSearchResults([]);
+    setComment(favorite.comment || '');
+    setFormError('');
+    setEditingCommentOnly(true);
+    setDetailVisible(false);
+    setPickerVisible(true);
   }
 
   function changeFavorite() {
@@ -1128,7 +1146,7 @@ export default function Home() {
             </TouchableOpacity>
 
             <Text style={styles.pickerTitle}>
-              Monthly favorite {activeFavIndex + 1}/3
+              {editingCommentOnly ? 'Edit comment' : `Monthly favorite ${activeFavIndex + 1}/3`}
             </Text>
 
             <View style={styles.pickerSide} />
@@ -1138,7 +1156,7 @@ export default function Home() {
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.formContent}
           >
-            <TextInput
+            {!editingCommentOnly && <TextInput
               style={styles.pickerInput}
               placeholder="Search songs..."
               placeholderTextColor="#777"
@@ -1150,7 +1168,7 @@ export default function Home() {
               }}
               autoCapitalize="none"
               autoCorrect={false}
-            />
+            />}
 
             {searchingTracks && (
               <ActivityIndicator
@@ -1269,7 +1287,7 @@ export default function Home() {
                     </Text>
                   </View>
 
-                  <TouchableOpacity
+                  {!editingCommentOnly && <TouchableOpacity
                     onPress={() => {
                       setSelectedTrack(null);
                       setSearchQuery('');
@@ -1280,7 +1298,7 @@ export default function Home() {
                     <Text style={styles.changeTrackText}>
                       Change
                     </Text>
-                  </TouchableOpacity>
+                  </TouchableOpacity>}
                 </View>
 
                 <Text style={styles.fieldLabel}>
@@ -1289,28 +1307,17 @@ export default function Home() {
 
                 <TextInput
                   style={styles.commentInput}
-                  placeholder="Describe this song in 7 words..."
+                  placeholder="Write your comment..."
                   placeholderTextColor="#777"
                   value={comment}
-                  onChangeText={(text) => {
-                    if (countWords(text) <= 7) {
-                      setComment(text);
-                    }
-                  }}
+                  onChangeText={setComment}
                   multiline
-                  maxLength={150}
+                  maxLength={500}
                   textAlignVertical="top"
                 />
 
-                <Text
-                  style={[
-                    styles.characterCount,
-                    countWords(comment) === 7 && {
-                      color: accentColor,
-                    },
-                  ]}
-                >
-                  {countWords(comment)}/7 words
+                <Text style={styles.characterCount}>
+                  {comment.length}/500 characters
                 </Text>
               </>
             )}
@@ -1336,7 +1343,7 @@ export default function Home() {
                   <ActivityIndicator color="#000" />
                 ) : (
                   <Text style={styles.saveButtonText}>
-                    Save Favorite
+                    {editingCommentOnly ? 'Save Comment' : 'Save Favorite'}
                   </Text>
                 )}
               </TouchableOpacity>
@@ -1390,6 +1397,13 @@ export default function Home() {
                   </Text>
                 </View>
               )}
+
+              <TouchableOpacity
+                style={styles.sheetBtn}
+                onPress={editFavoriteComment}
+              >
+                <Text style={styles.sheetBtnText}>Edit comment</Text>
+              </TouchableOpacity>
 
               {!!activeFavorite.spotifyUrl && (
                 <TouchableOpacity
@@ -1756,7 +1770,7 @@ const styles = StyleSheet.create({
   },
   pickerTitle: {
     color: '#D5DADF',
-    fontSize: 12,
+    fontSize: 13,
     lineHeight: 16,
     fontWeight: '400',
     letterSpacing: 0.35,
@@ -1922,6 +1936,9 @@ const styles = StyleSheet.create({
   spotifyLink: {
     alignSelf: 'stretch',
     alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#3A444D',
+    borderRadius: 6,
     paddingVertical: 12,
     marginBottom: 9,
   },
@@ -1932,26 +1949,32 @@ const styles = StyleSheet.create({
     letterSpacing: 0.3,
   },
   sheetBtn: {
-    backgroundColor: '#00E054',
+    backgroundColor: '#293139',
+    borderWidth: 1,
+    borderColor: '#3A444D',
     borderRadius: 6,
-    paddingVertical: 13,
+    paddingVertical: 12,
     alignSelf: 'stretch',
     alignItems: 'center',
     marginBottom: 8,
   },
   sheetBtnText: {
-    color: '#101510',
+    color: '#D5DADF',
     fontSize: 13,
-    fontWeight: '600',
-    letterSpacing: 0.2,
+    fontWeight: '500',
+    letterSpacing: 0.1,
   },
   removeButton: {
     alignSelf: 'stretch',
     alignItems: 'center',
-    paddingVertical: 11,
+    borderWidth: 1,
+    borderColor: '#3A444D',
+    borderRadius: 6,
+    paddingVertical: 12,
+    marginTop: 2,
   },
   removeButtonText: {
-    color: '#C27C80',
+    color: '#AAB4BF',
     fontSize: 12,
     fontWeight: '400',
   },
