@@ -15,27 +15,20 @@ import {
 } from 'react-native';
 
 async function loadFriendActivityRows(friendIds: string[]) {
-  const rows: any[] = [];
-  const pageSize = 500;
-  let from = 0;
+  if (friendIds.length === 0) return [];
 
-  while (true) {
-    const { data, error } = await supabase
-      .from('user_activity')
-      .select('id,user_id,activity_type,item_key,data,created_at')
-      .in('user_id', friendIds)
-      .in('activity_type', ['listened', 'reviewed'])
-      .order('created_at', { ascending: false })
-      .range(from, from + pageSize - 1);
+  // This page is a recent-activity view, so cap the query to avoid
+  // downloading an unbounded history for users with large friend networks.
+  const { data, error } = await supabase
+    .from('user_activity')
+    .select('id,user_id,activity_type,item_key,data,created_at')
+    .in('user_id', friendIds)
+    .in('activity_type', ['listened', 'reviewed'])
+    .order('created_at', { ascending: false })
+    .limit(300);
 
-    if (error) throw error;
-    const page = data || [];
-    rows.push(...page);
-    if (page.length < pageSize) break;
-    from += pageSize;
-  }
-
-  return rows;
+  if (error) throw error;
+  return data || [];
 }
 
 export default function FriendsMusicScreen() {
@@ -123,30 +116,70 @@ export default function FriendsMusicScreen() {
       });
 
       if (!isPopular) {
-        const recentTracks = uniqueTrackActivities.map((activity: any) => {
-          const friend = (users || []).find(
-            (item: any) => item.id === activity.user_id
-          );
+        const usersById = new Map(
+          (users || []).map((friend: any) => [friend.id, friend])
+        );
+        const seenFriendItems = new Set<string>();
 
-          return {
-            id: activity.id,
-            item_id: activity.item_key || activity.data?.id,
-            item_name: activity.data?.name || 'Unknown track',
-            artist_name:
-              activity.data?.artist_name ||
-              activity.data?.artistName ||
-              activity.data?.artist ||
-              '',
-            cover_url:
-              activity.data?.cover ||
-              activity.data?.cover_url ||
-              '',
-            username: friend?.username || 'User',
-            created_at: activity.created_at,
-          };
-        });
+        const recentItems = (activities || [])
+          .filter((activity: any) => {
+            const itemType = activity.data?.type || 'album';
+            const itemId = activity.item_key || activity.data?.id;
+            return (
+              (itemType === 'track' || itemType === 'album') &&
+              !!itemId
+            );
+          })
+          .filter((activity: any) => {
+            const itemType = activity.data?.type || 'album';
+            const itemId = activity.item_key || activity.data?.id;
+            const key = `${activity.user_id}:${itemType}:${itemId}`;
+            if (seenFriendItems.has(key)) return false;
+            seenFriendItems.add(key);
+            return true;
+          })
+          .map((activity: any) => {
+            const itemType = activity.data?.type || 'album';
+            const itemId = activity.item_key || activity.data?.id;
+            const friend = usersById.get(activity.user_id);
 
-        setItems(recentTracks);
+            return {
+              id: activity.id,
+              item_id: itemId,
+              item_type: itemType,
+              album_id: itemType === 'track'
+                ? activity.data?.albumId || activity.data?.parentAlbumId || null
+                : itemId,
+              item_name:
+                activity.data?.name ||
+                activity.data?.albumName ||
+                activity.data?.item_name ||
+                (itemType === 'album' ? 'Unknown album' : 'Unknown track'),
+              artist_name:
+                activity.data?.artist_name ||
+                activity.data?.artistName ||
+                activity.data?.artist ||
+                activity.data?.albumArtist ||
+                activity.data?.artists ||
+                '',
+              cover_url:
+                activity.data?.cover ||
+                activity.data?.cover_url ||
+                activity.data?.albumCover ||
+                '',
+              username: friend?.username || 'User',
+              rating: activity.data?.rating ?? '',
+              review:
+                typeof activity.data?.review === 'string'
+                  ? activity.data.review
+                  : typeof activity.data?.review_text === 'string'
+                    ? activity.data.review_text
+                    : '',
+              created_at: activity.created_at,
+            };
+          });
+
+        setItems(recentItems);
       } else {
         const counts: Record<string, any> = {};
 
@@ -208,6 +241,18 @@ export default function FriendsMusicScreen() {
 
     if (!trackId || !trackName) return;
 
+    const knownAlbumId = item.album_id || item.parentAlbumId;
+    if (knownAlbumId) {
+      router.push({
+        pathname: '/album/[id]',
+        params: {
+          id: String(knownAlbumId),
+          highlightTrackId: String(trackId),
+        },
+      } as any);
+      return;
+    }
+
     try {
       const { data, error } = await supabase.functions.invoke(
         'spotify-search',
@@ -245,6 +290,20 @@ export default function FriendsMusicScreen() {
     }
   }
 
+  function openFriendActivity(item: any) {
+    if (item.item_type === 'album') {
+      const albumId = item.album_id || item.item_id;
+      if (!albumId) return;
+      router.push({
+        pathname: '/album/[id]',
+        params: { id: String(albumId) },
+      } as any);
+      return;
+    }
+
+    void openFriendTrack(item);
+  }
+
   return (
     <View style={[styles.container, { backgroundColor }]}>
       <Stack.Screen options={{ headerShown: false }} />
@@ -278,7 +337,7 @@ export default function FriendsMusicScreen() {
               <TouchableOpacity
                 key={item.id || item.item_id || index}
                 style={[styles.gridItem, { width: tileWidth }]}
-                onPress={() => openFriendTrack(item)}
+                onPress={() => openFriendActivity(item)}
                 activeOpacity={0.75}
               >
                 {item.cover_url ? (
@@ -307,9 +366,21 @@ export default function FriendsMusicScreen() {
                     {item.count} {item.count === 1 ? 'friend' : 'friends'}
                   </Text>
                 ) : (
-                  <Text style={styles.gridMeta} numberOfLines={1}>
-                    {item.username}
-                  </Text>
+                  <>
+                    <Text style={styles.gridMeta} numberOfLines={1}>
+                      {item.username}
+                    </Text>
+                    {Number(item.rating) > 0 && (
+                      <Text style={styles.gridRating}>
+                        {'★'.repeat(Math.floor(Math.min(5, Number(item.rating))))}{Number(item.rating) % 1 ? '½' : ''}
+                      </Text>
+                    )}
+                    {!!item.review?.trim() && (
+                      <Text style={styles.gridReview} numberOfLines={3}>
+                        {item.review}
+                      </Text>
+                    )}
+                  </>
                 )}
               </TouchableOpacity>
             ))}
@@ -396,6 +467,19 @@ const styles = StyleSheet.create({
   gridMeta: {
     color: '#777',
     fontSize: 10,
+    marginTop: 4,
+    textAlign: 'center',
+  },
+  gridRating: {
+    color: '#929AA3',
+    fontSize: 12,
+    marginTop: 3,
+    textAlign: 'center',
+  },
+  gridReview: {
+    color: '#9DAAB6',
+    fontSize: 10,
+    lineHeight: 14,
     marginTop: 4,
     textAlign: 'center',
   },
