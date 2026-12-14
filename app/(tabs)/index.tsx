@@ -712,6 +712,18 @@ export default function Home() {
 
     if (!trackId || !trackName) return;
 
+    const knownAlbumId = item.album_id || item.parentAlbumId;
+    if (knownAlbumId) {
+      router.push({
+        pathname: '/album/[id]',
+        params: {
+          id: String(knownAlbumId),
+          highlightTrackId: String(trackId),
+        },
+      } as any);
+      return;
+    }
+
     try {
       const { data, error } = await supabase.functions.invoke(
         'spotify-search',
