@@ -458,6 +458,18 @@ export default function Home() {
           {
             event: '*',
             schema: 'public',
+            table: 'music_review_likes',
+          },
+          () => {
+            // A new review like changes the platform-wide weekly ranking.
+            loadPopularThisWeek();
+          }
+        )
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
             table: 'user_activity',
           },
           (payload) => {
@@ -909,6 +921,9 @@ export default function Home() {
 
                 <Text style={styles.artistName} numberOfLines={1}>
                   {item.artist_name}
+                </Text>
+                <Text style={styles.artistName} numberOfLines={1}>
+                  {Number(item.listener_count || 0)} listeners · {Number(item.review_count || 0)} reviews · {Number(item.review_like_count || 0)} review likes
                 </Text>
 
               </TouchableOpacity>
