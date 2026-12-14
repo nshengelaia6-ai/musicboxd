@@ -28,27 +28,20 @@ function countWords(value: string) {
 }
 
 async function loadFriendActivityRows(friendIds: string[]) {
-  const rows: any[] = [];
-  const pageSize = 500;
-  let from = 0;
+  if (friendIds.length === 0) return [];
 
-  while (true) {
-    const { data, error } = await supabase
-      .from('user_activity')
-      .select('id,user_id,activity_type,item_key,data,created_at')
-      .in('user_id', friendIds)
-      .in('activity_type', ['listened', 'reviewed'])
-      .order('created_at', { ascending: false })
-      .range(from, from + pageSize - 1);
+  // The home feed only displays the newest 12 cards. Bound the query so a
+  // large friend network cannot trigger an unbounded pagination loop.
+  const { data, error } = await supabase
+    .from('user_activity')
+    .select('id,user_id,activity_type,item_key,data,created_at')
+    .in('user_id', friendIds)
+    .in('activity_type', ['listened', 'reviewed'])
+    .order('created_at', { ascending: false })
+    .limit(300);
 
-    if (error) throw error;
-    const page = data || [];
-    rows.push(...page);
-    if (page.length < pageSize) break;
-    from += pageSize;
-  }
-
-  return rows;
+  if (error) throw error;
+  return data || [];
 }
 
 export default function Home() {
@@ -70,6 +63,7 @@ export default function Home() {
   // Monthly Favs
   const [monthlyFavs, setMonthlyFavs] = useState<any[]>([]);
   const [friendsMonthlyFavs, setFriendsMonthlyFavs] = useState<any[]>([]);
+  const [friendsMonthlyHasFriends, setFriendsMonthlyHasFriends] = useState(false);
   const [friendsMonthlyLoading, setFriendsMonthlyLoading] = useState(true);
   const [friendsMonthlyError, setFriendsMonthlyError] = useState('');
 
@@ -105,6 +99,7 @@ export default function Home() {
     try {
       if (!userId) {
         setFriendsMonthlyFavs([]);
+        setFriendsMonthlyHasFriends(false);
         return;
       }
 
@@ -121,8 +116,11 @@ export default function Home() {
 
       if (friendIds.length === 0) {
         setFriendsMonthlyFavs([]);
+        setFriendsMonthlyHasFriends(false);
         return;
       }
+
+      setFriendsMonthlyHasFriends(true);
 
       const { data, error } = await supabase
         .from('monthly_favorites')
@@ -358,53 +356,82 @@ export default function Home() {
       if (usersResult.error) throw usersResult.error;
       const users = usersResult.data;
 
-      const trackActivities = (activities || []).filter(
-        (activity: any) =>
-          activity.data?.type === 'track' &&
-          (activity.data?.name || activity.item_key)
+      const usersById = new Map(
+        (users || []).map((user: any) => [user.id, user])
       );
 
-      // A newly reviewed track can also create a listened event.
-      // Keep only the newest event for each friend/track pair.
-      const seenFriendTracks = new Set<string>();
-      const uniqueTrackActivities = trackActivities.filter((activity: any) => {
-        const trackId = activity.item_key || activity.data?.id;
-        const key = `${activity.user_id}:${trackId}`;
-        if (!trackId || seenFriendTracks.has(key)) return false;
-        seenFriendTracks.add(key);
-        return true;
-      });
+      // Both album and track activity belong in the feed. Keep the newest
+      // event for each friend + item type + item ID, without hiding albums.
+      const seenFriendItems = new Set<string>();
+      const recentItems = (activities || [])
+        .filter((activity: any) => {
+          const itemType = activity.data?.type || 'album';
+          const itemId = activity.item_key || activity.data?.id;
+          return (
+            (itemType === 'track' || itemType === 'album') &&
+            !!itemId &&
+            !!(activity.data?.name || activity.data?.albumName || itemId)
+          );
+        })
+        .filter((activity: any) => {
+          const itemType = activity.data?.type || 'album';
+          const itemId = activity.item_key || activity.data?.id;
+          const key = `${activity.user_id}:${itemType}:${itemId}`;
+          if (seenFriendItems.has(key)) return false;
+          seenFriendItems.add(key);
+          return true;
+        })
+        .map((activity: any) => {
+          const itemType = activity.data?.type || 'album';
+          const itemId = activity.item_key || activity.data?.id;
+          const user = usersById.get(activity.user_id);
 
-      const recentTracks = uniqueTrackActivities.map((activity: any) => {
-        const user = (users || []).find(
-          (item: any) => item.id === activity.user_id
-        );
+          return {
+            id: activity.id,
+            item_id: itemId,
+            item_type: itemType,
+            activity_type: activity.activity_type,
+            album_id: itemType === 'track'
+              ? activity.data?.albumId || activity.data?.parentAlbumId || null
+              : itemId,
+            item_name:
+              activity.data?.name ||
+              activity.data?.albumName ||
+              activity.data?.item_name ||
+              (itemType === 'album' ? 'Unknown album' : 'Unknown track'),
+            artist_name:
+              activity.data?.artist_name ||
+              activity.data?.artistName ||
+              activity.data?.artist ||
+              activity.data?.albumArtist ||
+              activity.data?.artists ||
+              '',
+            cover_url:
+              activity.data?.cover ||
+              activity.data?.cover_url ||
+              activity.data?.albumCover ||
+              '',
+            users: {
+              username: user?.username || 'User',
+              avatar_url: user?.avatar_url || null,
+            },
+            rating: activity.data?.rating ?? '',
+            liked: Boolean(
+              activity.data?.liked ||
+              activity.data?.is_liked ||
+              Number(activity.data?.likes_count) > 0
+            ),
+            review:
+              typeof activity.data?.review === 'string'
+                ? activity.data.review
+                : typeof activity.data?.review_text === 'string'
+                  ? activity.data.review_text
+                  : '',
+            created_at: activity.created_at,
+          };
+        });
 
-        return {
-          id: activity.id,
-          item_id: activity.item_key || activity.data?.id,
-          item_name: activity.data?.name || 'Unknown track',
-          artist_name:
-            activity.data?.artist_name ||
-            activity.data?.artistName ||
-            activity.data?.artist ||
-            '',
-          cover_url:
-            activity.data?.cover ||
-            activity.data?.cover_url ||
-            '',
-          users: {
-            username: user?.username || 'User',
-            avatar_url: user?.avatar_url || null,
-          },
-          rating: activity.data?.rating ?? '',
-          liked: Boolean(activity.data?.liked || activity.data?.is_liked || Number(activity.data?.likes_count) > 0),
-          review: typeof activity.data?.review === 'string' ? activity.data.review : '',
-          created_at: activity.created_at,
-        };
-      });
-
-      setNewFromFriends(recentTracks);
+      setNewFromFriends(recentItems);
 
     } catch (error) {
       console.log('Friends feed failed', error);
@@ -438,9 +465,8 @@ export default function Home() {
             const previousActivity = payload.old as any;
             const activityUserId = activity?.user_id || previousActivity?.user_id;
 
-            // Reload for friend inserts/updates/deletes. For deletes, Postgres may
-            // send only the primary key unless REPLICA IDENTITY FULL is enabled,
-            // so an unknown user ID also triggers a safe refresh.
+            // Friend activity and platform popularity have separate refresh
+            // conditions so unrelated events do not cause extra RPC requests.
             if (
               !activityUserId ||
               (activityUserId !== currentUserId &&
@@ -448,7 +474,20 @@ export default function Home() {
             ) {
               loadFriendsActivity(currentUserId);
             }
-            loadPopularThisWeek();
+
+            const popularityRows = [activity, previousActivity].filter(Boolean);
+            const isUnidentifiedDelete =
+              payload.eventType === 'DELETE' &&
+              !previousActivity?.activity_type;
+            const affectsTrackPopularity =
+              popularityRows.some((row: any) =>
+                ['listened', 'reviewed'].includes(row?.activity_type) &&
+                row?.data?.type === 'track'
+              ) || isUnidentifiedDelete;
+
+            if (affectsTrackPopularity) {
+              loadPopularThisWeek();
+            }
           }
         )
         .subscribe();
@@ -709,6 +748,20 @@ export default function Home() {
       console.log('Could not open friend track:', error);
     }
   }
+  function openFriendActivity(item: any) {
+    if (item.item_type === 'album') {
+      const albumId = item.album_id || item.item_id;
+      if (!albumId) return;
+      router.push({
+        pathname: '/album/[id]',
+        params: { id: String(albumId) },
+      } as any);
+      return;
+    }
+
+    void openFriendTrack(item);
+  }
+
   const activeFavorite = monthlyFavs[activeFavIndex];
 
   return (
@@ -866,7 +919,25 @@ export default function Home() {
           <Text style={styles.sectionError}>
             {friendsMonthlyError}
           </Text>
-        ) : friendsMonthlyFavs.length === 0 ? null : (
+        ) : friendsMonthlyFavs.length === 0 ? (
+          <View style={styles.emptySection}>
+            <Text style={styles.emptyText}>
+              {friendsMonthlyHasFriends
+                ? "Your friends haven't added their Monthly Favs yet."
+                : 'Find friends to see their Monthly Favs here.'}
+            </Text>
+            {!friendsMonthlyHasFriends && (
+              <TouchableOpacity
+                onPress={() => router.push('/find-people' as any)}
+                accessibilityRole="button"
+              >
+                <Text style={[styles.discoverLink, { color: accentColor }]}>
+                  Find people
+                </Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        ) : (
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -957,14 +1028,26 @@ export default function Home() {
               <TouchableOpacity
                 style={styles.friendActivityCard}
                 activeOpacity={0.8}
-                onPress={() => openFriendTrack(item)}
+                onPress={() => openFriendActivity(item)}
               >
-                {!!item.cover_url && (
+                {item.cover_url ? (
                   <Image
                     source={{ uri: item.cover_url }}
                     style={styles.friendActivityCover}
                     resizeMode="cover"
                   />
+                ) : (
+                  <View style={[styles.friendActivityCover, styles.noCover]}>
+                    <Text style={styles.noCoverText}>♪</Text>
+                  </View>
+                )}
+                <Text style={styles.friendActivityItemName} numberOfLines={2}>
+                  {item.item_name}
+                </Text>
+                {!!item.artist_name && (
+                  <Text style={styles.friendActivityArtistName} numberOfLines={1}>
+                    {item.artist_name}
+                  </Text>
                 )}
                 <View style={styles.friendActivityHeader}>
                   {item.users?.avatar_url ? (
