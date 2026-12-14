@@ -996,7 +996,7 @@ export default function Home() {
                 </Text>
 
                 {!!favorite.comment && (
-                  <Text style={styles.monthlyComment} numberOfLines={2}>
+                  <Text style={styles.monthlyComment}>
                     {favorite.comment}
                   </Text>
                 )}
