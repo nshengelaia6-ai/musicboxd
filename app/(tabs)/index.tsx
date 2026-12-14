@@ -864,7 +864,7 @@ export default function Home() {
                     </Text>
 
                     {!!favorite.comment && (
-                      <Text style={styles.monthlyComment} numberOfLines={2}>
+                      <Text style={styles.monthlyComment}>
                         {favorite.comment}
                       </Text>
                     )}
@@ -1101,7 +1101,7 @@ export default function Home() {
                 {item.review?.trim() ? (
                   <View style={styles.friendActivityReviewRow}>
                     <Text style={styles.friendActivityReviewIcon}>✎</Text>
-                    <Text style={styles.friendActivityReview} numberOfLines={3}>
+                    <Text style={styles.friendActivityReview}>
                       {item.review}
                     </Text>
                   </View>
@@ -1755,9 +1755,11 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   pickerTitle: {
-    color: 'white',
-    fontSize: 17,
-    fontWeight: 'bold',
+    color: '#D5DADF',
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '400',
+    letterSpacing: 0.35,
   },
   formContent: {
     paddingHorizontal: 16,
@@ -1802,8 +1804,9 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   addTrackButton: {
-    color: '#1DB954',
-    fontSize: 26,
+    color: '#AAB4BF',
+    fontSize: 25,
+    fontWeight: '300',
     paddingHorizontal: 8,
   },
   selectedTrack: {
@@ -1866,78 +1869,90 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.6)',
   },
   sheet: {
-    backgroundColor: '#1c1c1e',
-    padding: 24,
-    paddingBottom: 36,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    backgroundColor: '#1B2026',
+    paddingHorizontal: 22,
+    paddingTop: 24,
+    paddingBottom: 32,
+    borderTopLeftRadius: 18,
+    borderTopRightRadius: 18,
     alignItems: 'center',
   },
   sheetCover: {
-    width: 200,
-    height: 200,
-    borderRadius: 12,
-    marginBottom: 16,
+    width: 184,
+    height: 184,
+    borderRadius: 5,
+    marginBottom: 18,
     backgroundColor: '#242424',
   },
   sheetTitle: {
-    color: 'white',
-    fontSize: 20,
-    fontWeight: 'bold',
+    color: '#F2F4F5',
+    fontSize: 17,
+    lineHeight: 22,
+    fontWeight: '500',
+    letterSpacing: -0.2,
     textAlign: 'center',
   },
   sheetArtist: {
-    color: '#888',
-    fontSize: 15,
+    color: '#9BA4AD',
+    fontSize: 12,
     marginTop: 4,
-    marginBottom: 20,
+    marginBottom: 18,
     textAlign: 'center',
   },
   commentDisplay: {
     alignSelf: 'stretch',
-    backgroundColor: '#252525',
-    borderRadius: 10,
-    padding: 14,
-    marginBottom: 16,
+    backgroundColor: '#242B32',
+    borderRadius: 7,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    marginBottom: 17,
   },
   commentDisplayLabel: {
-    color: '#888',
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 1,
-    marginBottom: 8,
+    color: '#8F9AA4',
+    fontSize: 9,
+    fontWeight: '500',
+    letterSpacing: 1.2,
+    marginBottom: 7,
   },
   commentDisplayText: {
-    color: 'white',
-    fontSize: 14,
-    lineHeight: 21,
+    color: '#E0E4E8',
+    fontSize: 13,
+    lineHeight: 19,
   },
   spotifyLink: {
-    marginBottom: 14,
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    paddingVertical: 12,
+    marginBottom: 9,
   },
   spotifyLinkText: {
-    color: '#1DB954',
-    fontSize: 14,
-    fontWeight: '600',
+    color: '#AAB4BF',
+    fontSize: 12,
+    fontWeight: '500',
+    letterSpacing: 0.3,
   },
   sheetBtn: {
-    backgroundColor: '#2a2a2a',
-    borderRadius: 24,
+    backgroundColor: '#00E054',
+    borderRadius: 6,
     paddingVertical: 13,
     alignSelf: 'stretch',
     alignItems: 'center',
-    marginBottom: 10,
+    marginBottom: 8,
   },
   sheetBtnText: {
-    color: 'white',
-    fontSize: 16,
+    color: '#101510',
+    fontSize: 13,
     fontWeight: '600',
+    letterSpacing: 0.2,
   },
   removeButton: {
-    paddingVertical: 12,
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    paddingVertical: 11,
   },
   removeButtonText: {
-    color: '#ff7777',
-    fontSize: 14,
+    color: '#C27C80',
+    fontSize: 12,
+    fontWeight: '400',
   },
 });
