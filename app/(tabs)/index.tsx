@@ -46,7 +46,7 @@ export default function Home() {
 
   const [displayName, setDisplayName] = useState('');
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-  const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
+  const [, setUnreadNotificationCount] = useState(0);
 
   const [newFromFriends, setNewFromFriends] = useState<any[]>([]);
   const [popularThisWeek, setPopularThisWeek] = useState<any[]>([]);
