@@ -36,7 +36,6 @@ export default function Search() {
   const [recentPeople, setRecentPeople] = useState<any[]>([]);
   const [tab, setTab] = useState<'music' | 'people'>('music');
   const [musicType, setMusicType] = useState<'track' | 'album'>('track');
-  const [browseOpen, setBrowseOpen] = useState(false);
   const [browseBy, setBrowseBy] = useState('');
   const [browseValue, setBrowseValue] = useState('');
   const [peopleResults, setPeopleResults] = useState<any[]>([]);
@@ -1366,7 +1365,7 @@ const styles = StyleSheet.create({
   },
   peopleTab: { paddingHorizontal: 12, justifyContent: 'center' },
   peopleTabText: { color: '#888', fontSize: 13 },
-  browseSection: { flex: 1 },
+  browseSection: { width: '100%' },
   browseHeading: { color: '#888', fontSize: 12, fontWeight: '700', letterSpacing: 1.1, marginTop: 6, marginBottom: 8 },
   browseRow: { minHeight: 47, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: '#292d31' },
   browseRowText: { color: '#e5e7e9', fontSize: 15 },
