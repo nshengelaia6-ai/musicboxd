@@ -23,7 +23,7 @@ const RECENT_LIMIT = 20;
 
 export default function Search() {
   const router = useRouter();
-  const { backgroundColor, accentColor } = useAppTheme();
+  const { backgroundColor } = useAppTheme();
   const { mode, index, browseQuery, browseType } = useLocalSearchParams();
   const isPickMode = mode === 'pickAlbum';
 
@@ -204,7 +204,7 @@ export default function Search() {
 
   // Search Spotify catalog through Supabase Edge Function.
   // No user's Spotify account connection is required.
-  const searchSpotify = async (text: string, requestedType?: 'track' | 'album') => {
+  const searchSpotify = useCallback(async (text: string, requestedType?: 'track' | 'album') => {
     setQuery(text);
 
     const currentRequest = ++requestId.current;
@@ -312,7 +312,7 @@ export default function Search() {
         setLoading(false);
       }
     }
-  };
+  }, [isPickMode, musicType]);
 
   useEffect(() => {
     const selectedQuery = Array.isArray(browseQuery) ? browseQuery[0] : browseQuery;
@@ -330,7 +330,7 @@ export default function Search() {
     }
 
     void searchSpotify(selectedQuery, selectedType);
-  }, [browseQuery, browseType]);
+  }, [browseQuery, browseType, searchSpotify]);
 
   // Search users in Supabase
   async function searchPeople(text: string) {
