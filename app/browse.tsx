@@ -5,11 +5,10 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 const genres = ['Pop', 'Rock', 'Alternative', 'Indie', 'Hip-Hop', 'Rap', 'R&B', 'Soul', 'Jazz', 'Classical', 'Electronic', 'Dance', 'House', 'Techno', 'Folk', 'Country', 'Metal', 'Punk', 'Soundtrack', 'Ambient'];
 const countries = ['United States', 'United Kingdom', 'Canada', 'Australia', 'France', 'Germany', 'Italy', 'Spain', 'Japan', 'South Korea', 'Georgia', 'Brazil', 'Sweden', 'Ireland'];
 const languages = ['English', 'Spanish', 'French', 'German', 'Italian', 'Japanese', 'Korean', 'Georgian', 'Portuguese', 'Swedish'];
-const decades = Array.from({ length: 8 }, (_, index) => {
+const decades = Array.from({ length: 16 }, (_, index) => {
   const start = 2020 - index * 10;
   return { label: `${start}s`, query: `year:${start}-${start + 9}` };
 });
-const years = Array.from({ length: 15 }, (_, index) => 2026 - index);
 
 export default function BrowsePage() {
   const router = useRouter();
@@ -19,9 +18,9 @@ export default function BrowsePage() {
     switch (category) {
       case 'Release Date':
         return [
-          ...years.map((year) => ({ label: String(year), query: `year:${year}` })),
+          { label: 'All', query: '__all__' },
+          { label: 'Upcoming', query: '__upcoming__' },
           ...decades,
-          { label: 'Before 1960', query: 'year:1900-1959' },
         ];
       case 'Genre':
         return genres.map((value) => ({ label: value, query: `genre:${value.toLowerCase()}` }));
@@ -46,7 +45,15 @@ export default function BrowsePage() {
   }, [category]);
 
   function choose(query: string) {
-    router.replace({ pathname: '/(tabs)/search', params: { browseQuery: query } } as any);
+    if (query === '__all__') {
+      router.replace({ pathname: '/(tabs)/search', params: {} } as any);
+      return;
+    }
+
+    router.replace({
+      pathname: '/(tabs)/search',
+      params: { browseQuery: query === '__upcoming__' ? 'upcoming releases' : query },
+    } as any);
   }
 
   return (
@@ -57,7 +64,7 @@ export default function BrowsePage() {
         </Pressable>
         <Text style={styles.title}>{title}</Text>
       </View>
-      <Text style={styles.label}>{category === 'Release Date' ? 'SELECT A YEAR OR DECADE' : 'BROWSE'}</Text>
+      <Text style={styles.label}>{category === 'Release Date' ? 'YEAR' : 'BROWSE'}</Text>
       <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
         {options.map((option) => (
           <Pressable key={option.label} style={styles.row} onPress={() => choose(option.query)}>
