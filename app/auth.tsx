@@ -545,7 +545,7 @@ export default function AuthScreen() {
                 <Pressable onPress={() => setShowPassword(value => !value)} disabled={loading} style={styles.passwordToggle} accessibilityRole="button" accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}>
                   <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={20} color="#9ca8b3" />
                 </Pressable>
-              </View>              />
+              </View>
             </View>
 
             {mode === 'signup' && (
@@ -571,7 +571,7 @@ export default function AuthScreen() {
                   <Pressable onPress={() => setShowConfirmPassword(value => !value)} disabled={loading} style={styles.passwordToggle} accessibilityRole="button" accessibilityLabel={showConfirmPassword ? 'Hide password' : 'Show password'}>
                     <Ionicons name={showConfirmPassword ? 'eye-off-outline' : 'eye-outline'} size={20} color="#9ca8b3" />
                   </Pressable>
-                </View>                />
+                </View>
               </View>
             )}
 
