@@ -930,7 +930,7 @@ export default function Search() {
       )}
 
       {tab === 'music' && !isPickMode && (
-        <>
+        <View style={styles.browseSection}>
           <View style={styles.tabs}>
             <TouchableOpacity style={[styles.tab, musicType === 'track' && styles.tabActive]} onPress={() => { setMusicType('track'); if (query.trim().length >= 2) searchSpotify(query, 'track'); }}>
               <Text style={[styles.tabText, musicType === 'track' && styles.tabTextActive]}>Songs</Text>
@@ -942,17 +942,76 @@ export default function Search() {
               <Text style={styles.peopleTabText}>People</Text>
             </TouchableOpacity>
           </View>
-          <TouchableOpacity style={styles.browseButton} onPress={() => setBrowseOpen(true)}>
-            <Text style={styles.browseLabel}>Browse by</Text>
-            <Text style={styles.browseValue}>{browseBy || 'Choose a category'}  ▾</Text>
-          </TouchableOpacity>
-          {!!browseBy && !['Most Popular', 'Highest Rated'].includes(browseBy) && (
-            <View style={styles.browseInputRow}>
-              <TextInput style={styles.browseInput} value={browseValue} onChangeText={setBrowseValue} placeholder={`Enter ${browseBy.toLowerCase()}...`} placeholderTextColor="#666" />
-              <TouchableOpacity style={styles.browseApply} onPress={() => { const value = browseValue.trim(); if (!value) return; const searchTerm = browseBy === 'Release Date' ? `year:${value}` : browseBy === 'Genre' ? `genre:${value}` : value; setQuery(searchTerm); searchSpotify(searchTerm); }}><Text style={styles.browseApplyText}>Go</Text></TouchableOpacity>
-            </View>
+
+          {query.trim().length < 2 && (
+            <>
+              <Text style={styles.browseHeading}>BROWSE BY</Text>
+              {[
+                'Release Date',
+                'Genre',
+                'Country',
+                'Language',
+                'Most Popular',
+                'Highest Rated',
+              ].map((category) => (
+                <TouchableOpacity
+                  key={category}
+                  style={styles.browseRow}
+                  onPress={() => {
+                    setBrowseBy(category);
+                    setBrowseValue('');
+                    setSearchError('');
+                    if (category === 'Most Popular' || category === 'Highest Rated') {
+                      setSearchError(
+                        category === 'Most Popular'
+                          ? 'Search for music first to sort by popularity.'
+                          : 'Highest Rated will be available when Musicboxd ratings can be matched to these results.'
+                      );
+                    }
+                  }}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.browseRowText}>{category}</Text>
+                  <Text style={styles.browseChevron}>›</Text>
+                </TouchableOpacity>
+              ))}
+
+              {!!browseBy && !['Most Popular', 'Highest Rated'].includes(browseBy) && (
+                <View style={styles.browseInputRow}>
+                  <TextInput
+                    style={styles.browseInput}
+                    value={browseValue}
+                    onChangeText={setBrowseValue}
+                    placeholder={
+                      browseBy === 'Release Date'
+                        ? 'Enter a year (e.g. 2024)'
+                        : `Enter ${browseBy.toLowerCase()}...`
+                    }
+                    placeholderTextColor="#666"
+                    keyboardType={browseBy === 'Release Date' ? 'number-pad' : 'default'}
+                  />
+                  <TouchableOpacity
+                    style={styles.browseApply}
+                    onPress={() => {
+                      const value = browseValue.trim();
+                      if (!value) return;
+                      const searchTerm = browseBy === 'Release Date'
+                        ? `year:${value}`
+                        : browseBy === 'Genre'
+                          ? `genre:${value}`
+                          : value;
+                      setBrowseBy('');
+                      setQuery(searchTerm);
+                      searchSpotify(searchTerm);
+                    }}
+                  >
+                    <Text style={styles.browseApplyText}>Go</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+            </>
           )}
-        </>
+        </View>
       )}
 
       {tab === 'people' && !isPickMode ? (
@@ -1104,17 +1163,6 @@ export default function Search() {
         </>
       )}
 
-      {!isPickMode && (
-        <Modal visible={browseOpen} transparent animationType="fade" onRequestClose={() => setBrowseOpen(false)}>
-          <Pressable style={styles.overlay} onPress={() => setBrowseOpen(false)} />
-          <View style={styles.browseSheet}>
-            <Text style={styles.sheetTitle}>Browse by</Text>
-            {['Release Date', 'Genre', 'Country', 'Language', 'Most Popular', 'Highest Rated'].map((category) => (
-              <TouchableOpacity key={category} style={styles.browseOption} onPress={() => { setBrowseBy(category); setBrowseValue(''); setBrowseOpen(false); if (category === 'Most Popular') { setResults((current) => [...current].sort((a,b) => (b.popularity || 0) - (a.popularity || 0))); } else if (category === 'Release Date') { setResults((current) => [...current].sort((a,b) => String(b.release_date || '').localeCompare(String(a.release_date || '')))); } else if (category === 'Highest Rated') { setSearchError('Highest Rated will appear once Musicboxd review ratings are available for these results.'); } }}><Text style={styles.browseOptionText}>{category}</Text></TouchableOpacity>
-            ))}
-          </View>
-        </Modal>
-      )}
 
       {!isPickMode && (
         <Modal
@@ -1318,16 +1366,15 @@ const styles = StyleSheet.create({
   },
   peopleTab: { paddingHorizontal: 12, justifyContent: 'center' },
   peopleTabText: { color: '#888', fontSize: 13 },
-  browseButton: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#202020', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 11, marginBottom: 10 },
-  browseLabel: { color: '#888', fontSize: 12 },
-  browseValue: { color: '#ddd', fontSize: 13 },
-  browseInputRow: { flexDirection: 'row', gap: 8, marginBottom: 10 },
-  browseInput: { flex: 1, backgroundColor: '#222', color: '#fff', borderRadius: 7, paddingHorizontal: 11, paddingVertical: 9 },
-  browseApply: { backgroundColor: '#333', borderRadius: 7, paddingHorizontal: 16, justifyContent: 'center' },
-  browseApplyText: { color: '#fff', fontSize: 13 },
-  browseSheet: { backgroundColor: '#1b1b1b', marginHorizontal: 24, marginTop: 'auto', marginBottom: 'auto', borderRadius: 12, padding: 18 },
-  browseOption: { paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: '#303030' },
-  browseOptionText: { color: '#eee', fontSize: 14 },
+  browseSection: { flex: 1 },
+  browseHeading: { color: '#888', fontSize: 12, fontWeight: '700', letterSpacing: 1.1, marginTop: 6, marginBottom: 8 },
+  browseRow: { minHeight: 47, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: '#292d31' },
+  browseRowText: { color: '#e5e7e9', fontSize: 15 },
+  browseChevron: { color: '#777f86', fontSize: 24, lineHeight: 26 },
+  browseInputRow: { flexDirection: 'row', gap: 8, marginTop: 12, marginBottom: 10 },
+  browseInput: { flex: 1, backgroundColor: '#202428', color: '#fff', borderRadius: 6, paddingHorizontal: 11, paddingVertical: 10 },
+  browseApply: { backgroundColor: '#00E054', borderRadius: 6, paddingHorizontal: 16, justifyContent: 'center' },
+  browseApplyText: { color: '#14181C', fontSize: 13, fontWeight: '700' },
   recentHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
