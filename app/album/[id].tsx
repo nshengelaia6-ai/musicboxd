@@ -45,14 +45,11 @@ export default function AlbumPage() {
   const [album, setAlbum] = useState<any>(null);
   const [artist, setArtist] = useState<any>(null);
   const [tracks, setTracks] = useState<any[]>([]);
-  const [showAlbumTracks, setShowAlbumTracks] = useState(false);
   const [albumReviewCount, setAlbumReviewCount] = useState(0);
   const [albumRatingAverage, setAlbumRatingAverage] = useState(0);
   const [albumRatingDistribution, setAlbumRatingDistribution] = useState<{ rating: number; count: number }[]>([]);
   const [listenedByFriends, setListenedByFriends] = useState<Friend[]>([]);
   const [wantToListenFriends, setWantToListenFriends] = useState<Friend[]>([]);
-  const [trackReviews, setTrackReviews] = useState<any[]>([]);
-  const [trackReviewPeople, setTrackReviewPeople] = useState<Record<string, any>>({});
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
 
@@ -405,30 +402,6 @@ export default function AlbumPage() {
   async function openTrackMenu(track: any) {
     setSelectedTrack(track);
     setTrackMenuVisible(true);
-    setTrackReviews([]);
-    setTrackReviewPeople({});
-    try {
-      const { data: recentTrackReviews, error: trackReviewsError } = await supabase
-        .from('music_reviews')
-        .select('id,user_id,rating,review_text,created_at,updated_at')
-        .eq('item_type', 'track')
-        .eq('item_id', String(track.id))
-        .order('updated_at', { ascending: false })
-        .limit(3);
-      if (trackReviewsError) throw trackReviewsError;
-      const reviewerIds = [...new Set((recentTrackReviews || []).map((review: any) => review.user_id))];
-      const { data: reviewerProfiles, error: reviewerProfilesError } = reviewerIds.length
-        ? await supabase.from('users').select('id,username,avatar_url').in('id', reviewerIds)
-        : { data: [], error: null };
-      if (reviewerProfilesError) throw reviewerProfilesError;
-      const reviewerMap: Record<string, any> = {};
-      (reviewerProfiles || []).forEach((person: any) => { reviewerMap[person.id] = person; });
-      setTrackReviews(recentTrackReviews || []);
-      setTrackReviewPeople(reviewerMap);
-    } catch (trackReviewLoadError) {
-      console.warn('Could not load track reviews:', trackReviewLoadError);
-    }
-
     const listenedData = await AsyncStorage.getItem('listened');
     const listenedList = listenedData ? JSON.parse(listenedData) : [];
     const foundListened = listenedList.find(
@@ -1612,8 +1585,6 @@ const styles = StyleSheet.create({
   action: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 9, borderRadius: 6, backgroundColor: 'transparent' },
   reviewAction: { borderWidth: 1, borderRadius: 22 },
   actionActive: { backgroundColor: '#3A4653' },
-  actionIcon: { color: '#D5DADF', fontSize: 21, marginBottom: 5 },
-  actionText: { color: '#D5DADF', fontSize: 10, fontWeight: '200' },
   friendStatusSection: { paddingHorizontal: 18, paddingTop: 18, paddingBottom: 4, borderBottomWidth: 1, borderBottomColor: '#2C3440' },
   friendStatusGroup: { marginBottom: 17 },
   friendStatusHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 9 },
