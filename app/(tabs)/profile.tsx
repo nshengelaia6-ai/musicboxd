@@ -9,7 +9,6 @@ import * as ImageManipulator from 'expo-image-manipulator';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Alert,
   Image,
   PanResponder,
   Keyboard,
