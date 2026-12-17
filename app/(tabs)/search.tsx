@@ -961,16 +961,10 @@ export default function Search() {
                   key={category}
                   style={styles.browseRow}
                   onPress={() => {
-                    setBrowseBy(category);
+                    setBrowseBy('');
                     setBrowseValue('');
                     setSearchError('');
-                    if (category === 'Most Popular' || category === 'Highest Rated') {
-                      setSearchError(
-                        category === 'Most Popular'
-                          ? 'Search for music first to sort by popularity.'
-                          : 'Highest Rated will be available when Musicboxd ratings can be matched to these results.'
-                      );
-                    }
+                    router.push({ pathname: '/browse', params: { category } } as any);
                   }}
                   accessibilityRole="button"
                 >
@@ -979,53 +973,6 @@ export default function Search() {
                 </TouchableOpacity>
               ))}
 
-              {browseBy === 'Release Date' && (
-                <View style={styles.decadeList}>
-                  {RELEASE_DECADES.map((decade) => (
-                    <TouchableOpacity
-                      key={decade.label}
-                      style={styles.decadeRow}
-                      onPress={() => {
-                        setBrowseBy('');
-                        setBrowseValue('');
-                        setQuery(decade.query);
-                        searchSpotify(decade.query);
-                      }}
-                      accessibilityRole="button"
-                    >
-                      <Text style={styles.browseRowText}>{decade.label}</Text>
-                      <Text style={styles.browseChevron}>›</Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              )}
-
-              {!!browseBy && browseBy !== 'Release Date' && !['Most Popular', 'Highest Rated'].includes(browseBy) && (
-                <View style={styles.browseInputRow}>
-                  <TextInput
-                    style={styles.browseInput}
-                    value={browseValue}
-                    onChangeText={setBrowseValue}
-                    placeholder={`Enter ${browseBy.toLowerCase()}...`}
-                    placeholderTextColor="#666"
-                  />
-                  <TouchableOpacity
-                    style={styles.browseApply}
-                    onPress={() => {
-                      const value = browseValue.trim();
-                      if (!value) return;
-                      const searchTerm = browseBy === 'Genre'
-                        ? `genre:${value}`
-                        : value;
-                      setBrowseBy('');
-                      setQuery(searchTerm);
-                      searchSpotify(searchTerm);
-                    }}
-                  >
-                    <Text style={styles.browseApplyText}>Go</Text>
-                  </TouchableOpacity>
-                </View>
-              )}
             </>
           )}
         </View>
@@ -1403,16 +1350,6 @@ const styles = StyleSheet.create({
   },
   browseRowText: { color: '#DDEEFF', fontSize: 14, fontWeight: '400' },
   browseChevron: { color: '#667788', fontSize: 22, lineHeight: 24 },
-  decadeList: { marginTop: 2, marginBottom: 8 },
-  decadeRow: {
-    minHeight: 42,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingLeft: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#2C3440',
-  },
   browseInputRow: { flexDirection: 'row', gap: 8, marginTop: 12, marginBottom: 10 },
   browseInput: {
     flex: 1,
