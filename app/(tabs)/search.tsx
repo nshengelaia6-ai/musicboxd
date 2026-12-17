@@ -20,6 +20,10 @@ import {
 } from 'react-native';
 
 const RECENT_LIMIT = 20;
+const RELEASE_DECADES = Array.from({ length: 8 }, (_, index) => {
+  const start = 2020 - index * 10;
+  return { label: `${start}s`, query: `year:${start}-${start + 9}` };
+});
 
 
 export default function Search() {
@@ -975,30 +979,44 @@ export default function Search() {
                 </TouchableOpacity>
               ))}
 
-              {!!browseBy && !['Most Popular', 'Highest Rated'].includes(browseBy) && (
+              {browseBy === 'Release Date' && (
+                <View style={styles.decadeList}>
+                  {RELEASE_DECADES.map((decade) => (
+                    <TouchableOpacity
+                      key={decade.label}
+                      style={styles.decadeRow}
+                      onPress={() => {
+                        setBrowseBy('');
+                        setBrowseValue('');
+                        setQuery(decade.query);
+                        searchSpotify(decade.query);
+                      }}
+                      accessibilityRole="button"
+                    >
+                      <Text style={styles.browseRowText}>{decade.label}</Text>
+                      <Text style={styles.browseChevron}>›</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              )}
+
+              {!!browseBy && browseBy !== 'Release Date' && !['Most Popular', 'Highest Rated'].includes(browseBy) && (
                 <View style={styles.browseInputRow}>
                   <TextInput
                     style={styles.browseInput}
                     value={browseValue}
                     onChangeText={setBrowseValue}
-                    placeholder={
-                      browseBy === 'Release Date'
-                        ? 'Enter a year (e.g. 2024)'
-                        : `Enter ${browseBy.toLowerCase()}...`
-                    }
+                    placeholder={`Enter ${browseBy.toLowerCase()}...`}
                     placeholderTextColor="#666"
-                    keyboardType={browseBy === 'Release Date' ? 'number-pad' : 'default'}
                   />
                   <TouchableOpacity
                     style={styles.browseApply}
                     onPress={() => {
                       const value = browseValue.trim();
                       if (!value) return;
-                      const searchTerm = browseBy === 'Release Date'
-                        ? `year:${value}`
-                        : browseBy === 'Genre'
-                          ? `genre:${value}`
-                          : value;
+                      const searchTerm = browseBy === 'Genre'
+                        ? `genre:${value}`
+                        : value;
                       setBrowseBy('');
                       setQuery(searchTerm);
                       searchSpotify(searchTerm);
@@ -1385,6 +1403,16 @@ const styles = StyleSheet.create({
   },
   browseRowText: { color: '#DDEEFF', fontSize: 14, fontWeight: '400' },
   browseChevron: { color: '#667788', fontSize: 22, lineHeight: 24 },
+  decadeList: { marginTop: 2, marginBottom: 8 },
+  decadeRow: {
+    minHeight: 42,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingLeft: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: '#2C3440',
+  },
   browseInputRow: { flexDirection: 'row', gap: 8, marginTop: 12, marginBottom: 10 },
   browseInput: {
     flex: 1,
