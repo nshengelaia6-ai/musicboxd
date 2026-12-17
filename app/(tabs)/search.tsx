@@ -318,6 +318,15 @@ export default function Search() {
     if (!selectedQuery) return;
     setTab('music');
     setMusicType('track');
+
+    if (selectedQuery === 'upcoming releases') {
+      setQuery('Upcoming releases');
+      setResults([]);
+      setLoading(false);
+      setSearchError('Upcoming release listings are not available yet. A dedicated upcoming-release data source is needed.');
+      return;
+    }
+
     void searchSpotify(selectedQuery, 'track');
   }, [browseQuery]);
 
