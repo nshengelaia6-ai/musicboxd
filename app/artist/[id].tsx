@@ -140,7 +140,6 @@ export default function ArtistPage() {
       const { data: { user } } = await supabase.auth.getUser();
       const data = await AsyncStorage.getItem('followed_artists');
       const followedArtists = data ? JSON.parse(data) : [];
-      const alreadyFollowed = followedArtists.some((item: any) => String(item.id) === String(artist.id));
       const next = !followed;
       const updated = next
         ? [{ id: String(artist.id), name: artist.name, image: artist.images?.[0]?.url }, ...followedArtists.filter((item: any) => String(item.id) !== String(artist.id))]
