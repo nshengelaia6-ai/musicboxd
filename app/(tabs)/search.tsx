@@ -24,7 +24,7 @@ const RECENT_LIMIT = 20;
 export default function Search() {
   const router = useRouter();
   const { backgroundColor, accentColor } = useAppTheme();
-  const { mode, index, browseQuery } = useLocalSearchParams();
+  const { mode, index, browseQuery, browseType } = useLocalSearchParams();
   const isPickMode = mode === 'pickAlbum';
 
   const [query, setQuery] = useState('');
@@ -291,7 +291,8 @@ export default function Search() {
           return 0;
         };
 
-        const combinedResults = musicType === 'album' ? albums : tracks;
+        const resultType = requestedType || musicType;
+        const combinedResults = resultType === 'album' ? albums : tracks;
         combinedResults.sort(
           (a, b) => getMatchScore(b) - getMatchScore(a)
         );
@@ -315,9 +316,10 @@ export default function Search() {
 
   useEffect(() => {
     const selectedQuery = Array.isArray(browseQuery) ? browseQuery[0] : browseQuery;
+    const selectedType = (Array.isArray(browseType) ? browseType[0] : browseType) === 'album' ? 'album' : 'track';
     if (!selectedQuery) return;
     setTab('music');
-    setMusicType('track');
+    setMusicType(selectedType);
 
     if (selectedQuery === 'upcoming releases') {
       setQuery('Upcoming releases');
@@ -327,8 +329,8 @@ export default function Search() {
       return;
     }
 
-    void searchSpotify(selectedQuery, 'track');
-  }, [browseQuery]);
+    void searchSpotify(selectedQuery, selectedType);
+  }, [browseQuery, browseType]);
 
   // Search users in Supabase
   async function searchPeople(text: string) {
