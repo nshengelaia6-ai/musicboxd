@@ -11,7 +11,6 @@ type Review = {
 };
 type Reply = { id:string; review_id:string; user_id:string; reply_text:string; created_at:string };
 type Person = { username:string|null; avatar_url:string|null };
-type LikedReview = { id:string; user_id:string; item_name:string; artist_name:string; cover_url:string|null; item_type:string; item_id:string };
 type LikedPerson = { id:string; username:string|null; avatar_url:string|null };
 
 export default function ReviewDetail() {
