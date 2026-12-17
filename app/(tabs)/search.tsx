@@ -29,7 +29,7 @@ const RELEASE_DECADES = Array.from({ length: 8 }, (_, index) => {
 export default function Search() {
   const router = useRouter();
   const { backgroundColor, accentColor } = useAppTheme();
-  const { mode, index } = useLocalSearchParams();
+  const { mode, index, browseQuery } = useLocalSearchParams();
   const isPickMode = mode === 'pickAlbum';
 
   const [query, setQuery] = useState('');
@@ -319,6 +319,16 @@ export default function Search() {
       }
     }
   };
+
+  useEffect(() => {
+    const selectedQuery = Array.isArray(browseQuery) ? browseQuery[0] : browseQuery;
+    if (!selectedQuery) return;
+    setBrowseBy('');
+    setBrowseValue('');
+    setTab('music');
+    setMusicType('track');
+    void searchSpotify(selectedQuery, 'track');
+  }, [browseQuery]);
 
   // Search users in Supabase
   async function searchPeople(text: string) {
