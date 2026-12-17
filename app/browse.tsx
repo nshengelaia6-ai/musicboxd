@@ -52,7 +52,10 @@ export default function BrowsePage() {
 
     router.replace({
       pathname: '/(tabs)/search',
-      params: { browseQuery: query === '__upcoming__' ? 'upcoming releases' : query },
+      params: {
+        browseQuery: query === '__upcoming__' ? 'upcoming releases' : query,
+        browseType: category === 'Release Date' ? 'album' : 'track',
+      },
     } as any);
   }
 
