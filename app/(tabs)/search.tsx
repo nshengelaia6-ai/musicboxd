@@ -20,11 +20,6 @@ import {
 } from 'react-native';
 
 const RECENT_LIMIT = 20;
-const RELEASE_DECADES = Array.from({ length: 8 }, (_, index) => {
-  const start = 2020 - index * 10;
-  return { label: `${start}s`, query: `year:${start}-${start + 9}` };
-});
-
 
 export default function Search() {
   const router = useRouter();
@@ -40,8 +35,6 @@ export default function Search() {
   const [recentPeople, setRecentPeople] = useState<any[]>([]);
   const [tab, setTab] = useState<'music' | 'people'>('music');
   const [musicType, setMusicType] = useState<'track' | 'album'>('track');
-  const [browseBy, setBrowseBy] = useState('');
-  const [browseValue, setBrowseValue] = useState('');
   const [peopleResults, setPeopleResults] = useState<any[]>([]);
   const [followingIds, setFollowingIds] = useState<Set<string>>(new Set());
   const [lists, setLists] = useState<any[]>([]);
@@ -323,8 +316,6 @@ export default function Search() {
   useEffect(() => {
     const selectedQuery = Array.isArray(browseQuery) ? browseQuery[0] : browseQuery;
     if (!selectedQuery) return;
-    setBrowseBy('');
-    setBrowseValue('');
     setTab('music');
     setMusicType('track');
     void searchSpotify(selectedQuery, 'track');
@@ -971,8 +962,6 @@ export default function Search() {
                   key={category}
                   style={styles.browseRow}
                   onPress={() => {
-                    setBrowseBy('');
-                    setBrowseValue('');
                     setSearchError('');
                     router.push({ pathname: '/browse', params: { category } } as any);
                   }}
