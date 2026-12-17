@@ -874,7 +874,7 @@ export default function Search() {
                 ? 'Search people...'
                 : 'Search songs, albums, artists...'
           }
-          placeholderTextColor="#555"
+          placeholderTextColor="#667788"
           value={query}
           onChangeText={handleSearchInput}
           autoFocus={isPickMode}
@@ -905,7 +905,7 @@ export default function Search() {
 
       {loading && (
         <ActivityIndicator
-          color="#1DB954"
+          color="#00AC1C"
           style={{ marginBottom: 12 }}
         />
       )}
@@ -1123,24 +1123,18 @@ export default function Search() {
               <View style={{ flex: 1 }}>
                 <View style={styles.recentHeaderRow}>
                   <Text style={styles.sectionTitle}>
-                    Recent
+                    RECENT SEARCHES
                   </Text>
+                  <TouchableOpacity onPress={clearAllRecent} accessibilityRole="button">
+                    <Text style={styles.clearAllText}>CLEAR</Text>
+                  </TouchableOpacity>
                 </View>
 
                 <FlatList
                   data={recentSearches}
                   keyExtractor={(item) => item.id}
                   renderItem={renderRecentItem}
-                  ListFooterComponent={
-                    <TouchableOpacity
-                      onPress={clearAllRecent}
-                      style={styles.clearAllBtn}
-                    >
-                      <Text style={styles.clearAllText}>
-                        Clear recent searches
-                      </Text>
-                    </TouchableOpacity>
-                  }
+                  ListFooterComponent={null}
                 />
               </View>
             )}
@@ -1290,9 +1284,10 @@ export default function Search() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#141414',
-    padding: 20,
-    paddingTop: 60,
+    backgroundColor: '#14181C',
+    paddingHorizontal: 20,
+    paddingTop: 58,
+    paddingBottom: 82,
   },
   pickHeader: {
     flexDirection: 'row',
@@ -1306,27 +1301,32 @@ const styles = StyleSheet.create({
     lineHeight: 36,
   },
   header: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#fff',
-    marginBottom: 16,
+    fontSize: 26,
+    fontWeight: '400',
+    color: '#FFFFFF',
+    letterSpacing: -0.45,
+    marginBottom: 18,
   },
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: 18,
     gap: 8,
   },
   input: {
     flex: 1,
-    backgroundColor: '#2a2a2a',
-    color: '#fff',
-    borderRadius: 10,
-    padding: 12,
+    height: 38,
+    backgroundColor: '#2C3440',
+    color: '#FFFFFF',
+    borderRadius: 3,
+    paddingHorizontal: 12,
+    paddingVertical: 0,
+    fontSize: 13,
+    letterSpacing: 0.05,
   },
   clearBtn: {
-    backgroundColor: '#444',
-    borderRadius: 12,
+    backgroundColor: '#445566',
+    borderRadius: 3,
     width: 24,
     height: 24,
     alignItems: 'center',
@@ -1343,8 +1343,8 @@ const styles = StyleSheet.create({
   tabs: {
     flexDirection: 'row',
     borderBottomWidth: 1,
-    borderBottomColor: '#222',
-    marginBottom: 16,
+    borderBottomColor: '#2C3440',
+    marginBottom: 18,
   },
   tab: {
     flex: 1,
@@ -1353,48 +1353,77 @@ const styles = StyleSheet.create({
   },
   tabActive: {
     borderBottomWidth: 2,
-    borderBottomColor: '#1DB954',
+    borderBottomColor: '#00E054',
   },
   tabText: {
-    color: '#888',
-    fontSize: 15,
+    color: '#99AABB',
+    fontSize: 13,
+    letterSpacing: 0.1,
   },
   tabTextActive: {
-    color: '#fff',
-    fontWeight: 'bold',
+    color: '#FFFFFF',
+    fontWeight: '700',
   },
   peopleTab: { paddingHorizontal: 12, justifyContent: 'center' },
-  peopleTabText: { color: '#888', fontSize: 13 },
+  peopleTabText: { color: '#99AABB', fontSize: 13 },
   browseSection: { width: '100%' },
-  browseHeading: { color: '#888', fontSize: 12, fontWeight: '700', letterSpacing: 1.1, marginTop: 6, marginBottom: 8 },
-  browseRow: { minHeight: 47, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: '#292d31' },
-  browseRowText: { color: '#e5e7e9', fontSize: 15 },
-  browseChevron: { color: '#777f86', fontSize: 24, lineHeight: 26 },
+  browseHeading: {
+    color: '#99AABB',
+    fontSize: 12,
+    fontWeight: '400',
+    letterSpacing: 1.05,
+    marginTop: 3,
+    marginBottom: 7,
+  },
+  browseRow: {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: '#2C3440',
+  },
+  browseRowText: { color: '#DDEEFF', fontSize: 14, fontWeight: '400' },
+  browseChevron: { color: '#667788', fontSize: 22, lineHeight: 24 },
   browseInputRow: { flexDirection: 'row', gap: 8, marginTop: 12, marginBottom: 10 },
-  browseInput: { flex: 1, backgroundColor: '#202428', color: '#fff', borderRadius: 6, paddingHorizontal: 11, paddingVertical: 10 },
-  browseApply: { backgroundColor: '#00E054', borderRadius: 6, paddingHorizontal: 16, justifyContent: 'center' },
-  browseApplyText: { color: '#14181C', fontSize: 13, fontWeight: '700' },
+  browseInput: {
+    flex: 1,
+    height: 36,
+    backgroundColor: '#2C3440',
+    color: '#FFFFFF',
+    borderRadius: 3,
+    paddingHorizontal: 11,
+    paddingVertical: 0,
+    fontSize: 13,
+  },
+  browseApply: { backgroundColor: '#00AC1C', borderRadius: 3, paddingHorizontal: 16, justifyContent: 'center' },
+  browseApplyText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700', letterSpacing: 0.2 },
   recentHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
   sectionTitle: {
-    color: '#888',
-    fontSize: 14,
-    fontWeight: '600',
-    marginBottom: 12,
+    color: '#99AABB',
+    fontSize: 12,
+    fontWeight: '400',
+    letterSpacing: 1.05,
+    marginBottom: 10,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 15,
+    marginBottom: 13,
     gap: 12,
+    paddingVertical: 2,
   },
   albumArt: {
-    width: 50,
-    height: 50,
-    borderRadius: 4,
+    width: 48,
+    height: 48,
+    borderRadius: 3,
+    backgroundColor: '#2C3440',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: '#445566',
   },
   avatarPlaceholder: {
     width: 50,
@@ -1416,8 +1445,8 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   followButton: {
-    backgroundColor: '#1DB954',
-    borderRadius: 16,
+    backgroundColor: '#00AC1C',
+    borderRadius: 3,
     paddingHorizontal: 14,
     paddingVertical: 7,
   },
@@ -1425,24 +1454,24 @@ const styles = StyleSheet.create({
     backgroundColor: '#2a2a2a',
   },
   followText: {
-    color: '#101010',
+    color: '#FFFFFF',
     fontSize: 12,
     fontWeight: '700',
   },
   followingText: {
-    color: '#ccc',
+    color: '#99AABB',
   },
   info: {
     flex: 1,
   },
   title: {
-    color: '#fff',
-    fontSize: 15,
-    fontWeight: '600',
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '500',
   },
   artist: {
-    color: '#888',
-    fontSize: 13,
+    color: '#99AABB',
+    fontSize: 12,
   },
   dots: {
     color: '#888',
@@ -1450,18 +1479,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   emptyText: {
-    color: '#555',
+    color: '#99AABB',
     textAlign: 'center',
     marginTop: 40,
     fontSize: 15,
   },
   searchError: {
-    color: '#ff8b8b',
+    color: '#FF8B8B',
     fontSize: 13,
     marginBottom: 10,
   },
   feedback: {
-    color: '#86d79f',
+    color: '#00E054',
     fontSize: 13,
     marginBottom: 10,
   },
@@ -1471,7 +1500,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   createListLink: {
-    color: '#1DB954',
+    color: '#00AC1C',
     fontSize: 15,
     fontWeight: '600',
   },
@@ -1480,8 +1509,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   clearAllText: {
-    color: '#1DB954',
-    fontSize: 14,
+    color: '#00AC1C',
+    fontSize: 12,
     fontWeight: '600',
   },
   overlay: {
@@ -1489,10 +1518,12 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.5)',
   },
   sheet: {
-    backgroundColor: '#1a1a1a',
+    backgroundColor: '#2C3440',
     padding: 20,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
+    borderTopLeftRadius: 4,
+    borderTopRightRadius: 4,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderColor: '#445566',
   },
   sheetHeader: {
     flexDirection: 'row',
@@ -1506,13 +1537,13 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   sheetTitle: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: 'bold',
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '700',
   },
   sheetArtist: {
-    color: '#888',
-    fontSize: 13,
+    color: '#99AABB',
+    fontSize: 12,
     marginBottom: 8,
   },
   action: {
