@@ -23,12 +23,16 @@ function getMonthKey() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 }
 
-function getMonthlyFavPendingKey() {
-  return `monthly_fav_pending_${getMonthKey()}`;
+function getMonthlyFavStorageKey(userId: string | null) {
+  return `monthly_fav_${userId || 'guest'}_${getMonthKey()}`;
 }
 
-async function readPendingMonthlyFavSlots(): Promise<number[]> {
-  const raw = await AsyncStorage.getItem(getMonthlyFavPendingKey());
+function getMonthlyFavPendingKey(userId: string) {
+  return `monthly_fav_pending_${userId}_${getMonthKey()}`;
+}
+
+async function readPendingMonthlyFavSlots(userId: string): Promise<number[]> {
+  const raw = await AsyncStorage.getItem(getMonthlyFavPendingKey(userId));
   if (!raw) return [];
   try {
     const parsed = JSON.parse(raw);
@@ -40,18 +44,18 @@ async function readPendingMonthlyFavSlots(): Promise<number[]> {
   }
 }
 
-async function markMonthlyFavSlotPending(slot: number) {
-  const slots = await readPendingMonthlyFavSlots();
+async function markMonthlyFavSlotPending(slot: number, userId: string) {
+  const slots = await readPendingMonthlyFavSlots(userId);
   if (!slots.includes(slot)) slots.push(slot);
-  await AsyncStorage.setItem(getMonthlyFavPendingKey(), JSON.stringify(slots));
+  await AsyncStorage.setItem(getMonthlyFavPendingKey(userId), JSON.stringify(slots));
 }
 
-async function clearMonthlyFavSlotPending(slot: number) {
-  const slots = (await readPendingMonthlyFavSlots()).filter((item) => item !== slot);
+async function clearMonthlyFavSlotPending(slot: number, userId: string) {
+  const slots = (await readPendingMonthlyFavSlots(userId)).filter((item) => item !== slot);
   if (slots.length) {
-    await AsyncStorage.setItem(getMonthlyFavPendingKey(), JSON.stringify(slots));
+    await AsyncStorage.setItem(getMonthlyFavPendingKey(userId), JSON.stringify(slots));
   } else {
-    await AsyncStorage.removeItem(getMonthlyFavPendingKey());
+    await AsyncStorage.removeItem(getMonthlyFavPendingKey(userId));
   }
 }
 
@@ -215,15 +219,17 @@ export default function Home() {
 
       async function loadData() {
         try {
-          const [rawFavorite, profileRaw, userId] = await Promise.all([
-            AsyncStorage.getItem(`monthly_fav_${getMonthKey()}`),
+          const [profileRaw, userId] = await Promise.all([
             AsyncStorage.getItem('profile'),
             AsyncStorage.getItem('supabase_user_id'),
           ]);
 
           const {
-            data: { user },
-          } = await supabase.auth.getUser();
+            data: { session },
+          } = await supabase.auth.getSession();
+          const user = session?.user ?? null;
+          const storageKey = getMonthlyFavStorageKey(user?.id || null);
+          const rawFavorite = await AsyncStorage.getItem(storageKey);
 
           if (!active) return;
 
@@ -239,7 +245,7 @@ export default function Home() {
           // Retry offline/local changes before treating the cloud snapshot as
           // authoritative. Pending slot markers are account-scoped.
           if (user?.id) {
-            const pendingSlots = await readPendingMonthlyFavSlots();
+            const pendingSlots = await readPendingMonthlyFavSlots(user.id);
             for (const slot of pendingSlots) {
               const localFavorite = localFavorites[slot];
               let syncError: any = null;
@@ -272,7 +278,7 @@ export default function Home() {
               }
 
               if (!syncError) {
-                await clearMonthlyFavSlotPending(slot);
+                await clearMonthlyFavSlotPending(slot, user.id);
               } else {
                 console.log('Monthly Favs pending sync will retry:', syncError);
               }
@@ -306,13 +312,13 @@ export default function Home() {
                 };
               });
 
-              const stillPending = new Set(await readPendingMonthlyFavSlots());
+              const stillPending = new Set(await readPendingMonthlyFavSlots(user.id));
               stillPending.forEach((slot) => {
                 cloudSnapshot[slot] = localFavorites[slot] ?? null;
               });
               favorites = cloudSnapshot;
               await AsyncStorage.setItem(
-                `monthly_fav_${getMonthKey()}`,
+                storageKey,
                 JSON.stringify(favorites)
               );
             }
@@ -703,7 +709,15 @@ export default function Home() {
     setFormError('');
 
     try {
-      await markMonthlyFavSlotPending(activeFavIndex);
+      const {
+        data: { session },
+        error: sessionError,
+      } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      const user = session?.user ?? null;
+      const storageKey = getMonthlyFavStorageKey(user?.id || null);
+
+      if (user) await markMonthlyFavSlotPending(activeFavIndex, user.id);
 
       const updatedFavorites = [...monthlyFavs];
       updatedFavorites[activeFavIndex] = favorite;
@@ -712,20 +726,13 @@ export default function Home() {
       const finalFavorites = updatedFavorites.slice(0, 3);
 
       await AsyncStorage.setItem(
-        `monthly_fav_${getMonthKey()}`,
+        storageKey,
         JSON.stringify(finalFavorites)
       );
 
       setMonthlyFavs(finalFavorites);
 
       // Public sync requires a real authenticated Supabase account.
-      const {
-        data: { user },
-        error: userError,
-      } = await supabase.auth.getUser();
-
-      if (userError) throw userError;
-
       if (user) {
         const username =
           displayName ||
@@ -806,16 +813,23 @@ export default function Home() {
   async function removeFavorite() {
     try {
       const {
-        data: { user },
-        error: userError,
-      } = await supabase.auth.getUser();
+        data: { session },
+        error: sessionError,
+      } = await supabase.auth.getSession();
 
-      if (userError) throw userError;
+      if (sessionError) throw sessionError;
+      const user = session?.user ?? null;
+      const storageKey = getMonthlyFavStorageKey(user?.id || null);
 
-      await markMonthlyFavSlotPending(activeFavIndex);
+      if (user) await markMonthlyFavSlotPending(activeFavIndex, user.id);
 
-      // Delete the published row first. Keep the local favorite visible if
-      // the server rejects the delete so the UI cannot silently diverge.
+      const updatedFavorites = [...monthlyFavs];
+      updatedFavorites[activeFavIndex] = null;
+
+      await AsyncStorage.setItem(storageKey, JSON.stringify(updatedFavorites));
+      setMonthlyFavs(updatedFavorites);
+      setDetailVisible(false);
+
       if (user) {
         const { error: deleteError } = await supabase
           .from('monthly_favorites')
@@ -824,24 +838,16 @@ export default function Home() {
           .eq('month_key', getMonthKey())
           .eq('slot_index', activeFavIndex);
 
-        if (deleteError) throw deleteError;
-      }
+        if (deleteError) {
+          console.log('Monthly Favs deletion queued for retry:', deleteError);
+          Alert.alert(
+            'Removed on this device',
+            'The change will sync when your connection is available.'
+          );
+          return;
+        }
 
-      const updatedFavorites = [...monthlyFavs];
-      updatedFavorites[activeFavIndex] = null;
-
-      await AsyncStorage.setItem(
-        `monthly_fav_${getMonthKey()}`,
-        JSON.stringify(updatedFavorites)
-      );
-
-      setMonthlyFavs(updatedFavorites);
-      setDetailVisible(false);
-
-      // Keep an offline deletion pending until the same account signs in and
-      // the remote row has actually been removed.
-      if (user) {
-        await clearMonthlyFavSlotPending(activeFavIndex);
+        await clearMonthlyFavSlotPending(activeFavIndex, user.id);
         await loadPublicMonthlyFavs(user.id);
       }
     } catch (error) {
