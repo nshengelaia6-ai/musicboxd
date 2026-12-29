@@ -27,6 +27,16 @@ function getMonthlyFavStorageKey(userId: string | null) {
   return `monthly_fav_${userId || 'guest'}_${getMonthKey()}`;
 }
 
+function isValidLegacyMonthlyFavData(raw: string | null): boolean {
+  if (raw === null) return false;
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.length <= 3;
+  } catch {
+    return false;
+  }
+}
+
 async function readPendingMonthlyFavSlots(
   userId: string,
   monthKey = getMonthKey()
@@ -248,8 +258,8 @@ export default function Home() {
             const accountData = await AsyncStorage.getItem(storageKey);
             const legacyKey = `monthly_fav_${getMonthKey()}`;
             const legacyData = await AsyncStorage.getItem(legacyKey);
-            if (accountData === null && legacyData !== null) {
-              await AsyncStorage.setItem(storageKey, legacyData);
+            if (accountData === null && isValidLegacyMonthlyFavData(legacyData)) {
+              await AsyncStorage.setItem(storageKey, legacyData as string);
               await AsyncStorage.removeItem(legacyKey);
             }
           }
@@ -287,8 +297,8 @@ export default function Home() {
               const scopedMonthKey = `monthly_fav_${user.id}_${month}`;
               const scopedMonthData = await AsyncStorage.getItem(scopedMonthKey);
               const legacyMonthData = await AsyncStorage.getItem(legacyMonthKey);
-              if (scopedMonthData === null && legacyMonthData !== null) {
-                await AsyncStorage.setItem(scopedMonthKey, legacyMonthData);
+              if (scopedMonthData === null && isValidLegacyMonthlyFavData(legacyMonthData)) {
+                await AsyncStorage.setItem(scopedMonthKey, legacyMonthData as string);
                 await AsyncStorage.removeItem(legacyMonthKey);
               }
             }
