@@ -832,9 +832,10 @@ export default function Home() {
       setMonthlyFavs(updatedFavorites);
       setDetailVisible(false);
 
-      await clearMonthlyFavSlotPending(activeFavIndex);
-
+      // Keep an offline deletion pending until the same account signs in and
+      // the remote row has actually been removed.
       if (user) {
+        await clearMonthlyFavSlotPending(activeFavIndex);
         await loadPublicMonthlyFavs(user.id);
       }
     } catch (error) {
