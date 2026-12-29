@@ -27,10 +27,6 @@ function getMonthlyFavStorageKey(userId: string | null) {
   return `monthly_fav_${userId || 'guest'}_${getMonthKey()}`;
 }
 
-function getMonthlyFavPendingKey(userId: string) {
-  return `monthly_fav_pending_${userId}_${getMonthKey()}`;
-}
-
 async function readPendingMonthlyFavSlots(
   userId: string,
   monthKey = getMonthKey()
@@ -244,6 +240,20 @@ export default function Home() {
           } = await supabase.auth.getSession();
           const user = session?.user ?? null;
           const storageKey = getMonthlyFavStorageKey(user?.id || null);
+
+          // Migrate the legacy unscoped current-month key only when the last
+          // stored account marker confirms ownership. Otherwise leave it
+          // untouched rather than risk exposing another account's data.
+          if (user?.id && userId === user.id) {
+            const accountData = await AsyncStorage.getItem(storageKey);
+            const legacyKey = `monthly_fav_${getMonthKey()}`;
+            const legacyData = await AsyncStorage.getItem(legacyKey);
+            if (accountData === null && legacyData !== null) {
+              await AsyncStorage.setItem(storageKey, legacyData);
+              await AsyncStorage.removeItem(legacyKey);
+            }
+          }
+
           const rawFavorite = await AsyncStorage.getItem(storageKey);
 
           if (!active) return;
@@ -256,18 +266,6 @@ export default function Home() {
               : []).slice(0, 3);
 
           let favorites = localFavorites;
-
-          // Safely migrate the old unscoped key only when the cached account
-          // owner matches the authenticated account. Never import another
-          // account's legacy favorites.
-          if (user?.id && userId === user.id && rawFavorite === null) {
-            const legacyKey = `monthly_fav_${getMonthKey()}`;
-            const legacyRaw = await AsyncStorage.getItem(legacyKey);
-            if (legacyRaw) {
-              await AsyncStorage.setItem(storageKey, legacyRaw);
-              await AsyncStorage.removeItem(legacyKey);
-            }
-          }
 
           // Retry every pending month for this account. A pending deletion from
           // a previous month must not be stranded when the calendar changes.
