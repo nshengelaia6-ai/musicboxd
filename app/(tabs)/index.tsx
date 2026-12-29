@@ -768,7 +768,7 @@ export default function Home() {
           return;
         }
 
-        await clearMonthlyFavSlotPending(activeFavIndex);
+        await clearMonthlyFavSlotPending(activeFavIndex, user.id);
         await loadPublicMonthlyFavs(user.id);
       }
 
