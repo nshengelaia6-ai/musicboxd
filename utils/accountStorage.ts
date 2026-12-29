@@ -42,7 +42,8 @@ function isAccountDataKey(key: string) {
     ACCOUNT_DATA_KEYS.has(key) ||
     key.startsWith('likes_') ||
     key.startsWith('review_liked_') ||
-    key.startsWith('monthly_fav_')
+    key.startsWith('monthly_fav_') ||
+    key.startsWith('monthly_fav_pending_')
   );
 }
 

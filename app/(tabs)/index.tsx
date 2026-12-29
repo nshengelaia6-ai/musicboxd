@@ -24,6 +24,38 @@ function getMonthKey() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 }
 
+function getMonthlyFavPendingKey() {
+  return `monthly_fav_pending_${getMonthKey()}`;
+}
+
+async function readPendingMonthlyFavSlots(): Promise<number[]> {
+  const raw = await AsyncStorage.getItem(getMonthlyFavPendingKey());
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? [...new Set(parsed.map(Number).filter((slot) => Number.isInteger(slot) && slot >= 0 && slot <= 2))]
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+async function markMonthlyFavSlotPending(slot: number) {
+  const slots = await readPendingMonthlyFavSlots();
+  if (!slots.includes(slot)) slots.push(slot);
+  await AsyncStorage.setItem(getMonthlyFavPendingKey(), JSON.stringify(slots));
+}
+
+async function clearMonthlyFavSlotPending(slot: number) {
+  const slots = (await readPendingMonthlyFavSlots()).filter((item) => item !== slot);
+  if (slots.length) {
+    await AsyncStorage.setItem(getMonthlyFavPendingKey(), JSON.stringify(slots));
+  } else {
+    await AsyncStorage.removeItem(getMonthlyFavPendingKey());
+  }
+}
+
 async function loadFriendActivityRows(friendIds: string[]) {
   if (friendIds.length === 0) return [];
 
@@ -201,8 +233,48 @@ export default function Home() {
 
           let favorites = localFavorites;
 
-          // Restore this month's favorites from the account when available.
+          // Retry offline/local changes before treating the cloud snapshot as
+          // authoritative. Pending slot markers are account-scoped.
           if (user?.id) {
+            const pendingSlots = await readPendingMonthlyFavSlots();
+            for (const slot of pendingSlots) {
+              const localFavorite = localFavorites[slot];
+              let syncError: any = null;
+
+              if (localFavorite) {
+                const { error } = await supabase
+                  .from('monthly_favorites')
+                  .upsert({
+                    user_id: user.id,
+                    username: displayName || user.user_metadata?.username || 'Music lover',
+                    month_key: getMonthKey(),
+                    slot_index: slot,
+                    track_id: localFavorite.id,
+                    track_name: localFavorite.name,
+                    artist_name: localFavorite.artist || '',
+                    cover_url: localFavorite.cover || '',
+                    spotify_url: localFavorite.spotifyUrl || '',
+                    comment: localFavorite.comment || '',
+                    picked_at: localFavorite.pickedAt || new Date().toISOString(),
+                  }, { onConflict: 'user_id,month_key,slot_index' });
+                syncError = error;
+              } else {
+                const { error } = await supabase
+                  .from('monthly_favorites')
+                  .delete()
+                  .eq('user_id', user.id)
+                  .eq('month_key', getMonthKey())
+                  .eq('slot_index', slot);
+                syncError = error;
+              }
+
+              if (!syncError) {
+                await clearMonthlyFavSlotPending(slot);
+              } else {
+                console.log('Monthly Favs pending sync will retry:', syncError);
+              }
+            }
+
             const { data: cloudFavorites, error: cloudError } = await supabase
               .from('monthly_favorites')
               .select('slot_index,track_id,track_name,artist_name,cover_url,spotify_url,comment,picked_at')
@@ -212,14 +284,12 @@ export default function Home() {
 
             if (cloudError) {
               console.log('Could not restore Monthly Favs from cloud:', cloudError);
-            }
-
-            if (!cloudError && cloudFavorites?.length) {
-              const merged = [...localFavorites];
-              cloudFavorites.forEach((item: any) => {
+            } else {
+              const cloudSnapshot: any[] = [null, null, null];
+              (cloudFavorites || []).forEach((item: any) => {
                 const slot = Number(item.slot_index);
-                if (slot < 0 || slot > 2) return;
-                merged[slot] = {
+                if (!Number.isInteger(slot) || slot < 0 || slot > 2) return;
+                cloudSnapshot[slot] = {
                   id: item.track_id,
                   name: item.track_name,
                   artist: item.artist_name || '',
@@ -229,7 +299,12 @@ export default function Home() {
                   pickedAt: item.picked_at,
                 };
               });
-              favorites = merged.slice(0, 3);
+
+              const stillPending = new Set(await readPendingMonthlyFavSlots());
+              stillPending.forEach((slot) => {
+                cloudSnapshot[slot] = localFavorites[slot] ?? null;
+              });
+              favorites = cloudSnapshot;
               await AsyncStorage.setItem(
                 `monthly_fav_${getMonthKey()}`,
                 JSON.stringify(favorites)
@@ -622,6 +697,8 @@ export default function Home() {
     setFormError('');
 
     try {
+      await markMonthlyFavSlotPending(activeFavIndex);
+
       const updatedFavorites = [...monthlyFavs];
       updatedFavorites[activeFavIndex] = favorite;
 
@@ -673,11 +750,12 @@ export default function Home() {
         if (saveError) {
           console.log('Public favorite sync failed:', saveError);
           setFormError(
-            'Saved on this device, but could not publish. Please try again after signing in.'
+            'Saved on this device. Sync will retry when your connection is available.'
           );
           return;
         }
 
+        await clearMonthlyFavSlotPending(activeFavIndex);
         await loadPublicMonthlyFavs(user.id);
       }
 
@@ -728,6 +806,8 @@ export default function Home() {
 
       if (userError) throw userError;
 
+      await markMonthlyFavSlotPending(activeFavIndex);
+
       // Delete the published row first. Keep the local favorite visible if
       // the server rejects the delete so the UI cannot silently diverge.
       if (user) {
@@ -751,6 +831,8 @@ export default function Home() {
 
       setMonthlyFavs(updatedFavorites);
       setDetailVisible(false);
+
+      await clearMonthlyFavSlotPending(activeFavIndex);
 
       if (user) {
         await loadPublicMonthlyFavs(user.id);
