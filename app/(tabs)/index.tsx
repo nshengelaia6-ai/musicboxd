@@ -267,6 +267,33 @@ export default function Home() {
 
           let favorites = localFavorites;
 
+          // Upgrade legacy unscoped pending markers and local month data only
+          // when the cached account marker confirms the signed-in owner.
+          if (user?.id && userId === user.id) {
+            const allStorageKeys = await AsyncStorage.getAllKeys();
+            for (const legacyPendingKey of allStorageKeys) {
+              const match = legacyPendingKey.match(/^monthly_fav_pending_(\\d{4}-(?:0[1-9]|1[0-2]))$/);
+              if (!match) continue;
+              const month = match[1];
+              const scopedPendingKey = `monthly_fav_pending_${user.id}_${month}`;
+              const existingScopedPending = await AsyncStorage.getItem(scopedPendingKey);
+              const legacyPending = await AsyncStorage.getItem(legacyPendingKey);
+              if (existingScopedPending === null && legacyPending !== null) {
+                await AsyncStorage.setItem(scopedPendingKey, legacyPending);
+              }
+              await AsyncStorage.removeItem(legacyPendingKey);
+
+              const legacyMonthKey = `monthly_fav_${month}`;
+              const scopedMonthKey = `monthly_fav_${user.id}_${month}`;
+              const scopedMonthData = await AsyncStorage.getItem(scopedMonthKey);
+              const legacyMonthData = await AsyncStorage.getItem(legacyMonthKey);
+              if (scopedMonthData === null && legacyMonthData !== null) {
+                await AsyncStorage.setItem(scopedMonthKey, legacyMonthData);
+                await AsyncStorage.removeItem(legacyMonthKey);
+              }
+            }
+          }
+
           // Retry every pending month for this account. A pending deletion from
           // a previous month must not be stranded when the calendar changes.
           if (user?.id) {
