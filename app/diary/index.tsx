@@ -72,7 +72,13 @@ export default function DiaryScreen() {
       // This preserves repeated listens instead of collapsing them into one row per item.
       const targetUserId = isOtherProfile ? String(userId) : authData.user?.id;
       if (targetUserId) {
-        if (!isOtherProfile) await flushPendingActivities();
+        if (!isOtherProfile) {
+          try {
+            await flushPendingActivities();
+          } catch (syncError) {
+            console.error('Diary activity sync failed; continuing diary load:', syncError);
+          }
+        }
 
         const { data: listenedEvents, error: listenedEventsError } = await supabase
           .from('user_activity')

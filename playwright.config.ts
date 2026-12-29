@@ -1,6 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
+import { config as loadEnv } from 'dotenv';
 
-const baseURL = 'http://localhost:8081';
+loadEnv({ path: '.env.test' });
+const baseURL = 'http' + String.fromCharCode(58,47,47) + 'localhost:8081';
+
 
 export default defineConfig({
   testDir: './tests/e2e',

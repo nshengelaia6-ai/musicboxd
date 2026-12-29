@@ -246,21 +246,25 @@ export default function ReviewDetail() {
             {author?.avatar_url ? <Image source={{uri:author.avatar_url}} style={styles.authorAvatar}/> : <View style={styles.authorAvatar}/>}
             <Text style={styles.authorName} numberOfLines={1}>{author?.username || 'listener'}</Text>
           </View>
-          <View style={styles.titleRow}>
-            <Text style={styles.songTitle} numberOfLines={3}>{review.item_name}</Text>
-            {!!releaseYear&&<Text style={styles.releaseYear}>{releaseYear}</Text>}
+          <View style={styles.titleStack}>
+            <View style={styles.titleRow}>
+              <Text style={styles.songTitle} numberOfLines={3}>{review.item_name}</Text>
+              {!!releaseYear&&<Text style={styles.releaseYear}>{releaseYear}</Text>}
+            </View>
+            {Number(review.rating) > 0 && (
+              <Text style={[styles.rating, { marginTop: 4 }]}>
+                {'★'.repeat(Math.floor(Number(review.rating)))}{Number(review.rating) % 1 ? '½' : ''}
+              </Text>
+            )}
+            {!!listenedAt&&<Text style={styles.listenedDate} numberOfLines={1}>Listened {new Date(listenedAt).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}</Text>}
           </View>
           <View style={styles.ratingAndLike}>
-            {Number(review.rating) > 0 ? (
-              <Text style={styles.rating}>{'★'.repeat(Math.floor(Number(review.rating)))}{Number(review.rating) % 1 ? '½' : ''}</Text>
-            ) : null}
-            {authorLikedSong&&<View style={styles.inlineLike}><Text style={[styles.heart,{color:'#aaa'}]}>♥</Text></View>}
+            {authorLikedSong&&<View style={styles.inlineLike}><Text style={[styles.heart,{color:'#00E054'}]}>♥</Text></View>}
           </View>
-          {!!listenedAt&&<Text style={styles.listenedDate}>Listened {new Date(listenedAt).toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'})}</Text>}
           {!!review.review_text&&<Text style={styles.reviewText}>{review.review_text}</Text>}
           <TouchableOpacity style={styles.reviewLikeRow} onPress={()=>void toggleLike()} disabled={!userId}>
             <Text style={[styles.reviewLikeHeart,{color:liked?accentColor:'#aaa'}]}>{liked?'♥':'♡'}</Text>
-            {likes>0&&<Text style={styles.reviewLikeLabel}>{likes} {likes===1?'like':'likes'}</Text>}
+            <Text style={styles.reviewLikeLabel}>{likes > 0 ? `${likes} ${likes === 1 ? 'like' : 'likes'}` : 'No likes yet'}</Text>
           </TouchableOpacity>
         </View>
         <TouchableOpacity onPress={()=>router.push({pathname:review.item_type==='album'?'/album/[id]':'/track/[id]',params:{id:review.item_id}} as any)}>
@@ -358,8 +362,8 @@ const styles=StyleSheet.create({
   back:{color:'#fff',fontSize:32,width:30},headerTitle:{color:'#fff',fontSize:16,fontWeight:'700',letterSpacing:1.5},menuButton:{width:34,height:34,alignItems:'flex-end',justifyContent:'center'},menuDots:{color:'#ddd',fontSize:19,letterSpacing:2},menuBackdrop:{flex:1,alignItems:'flex-end',paddingTop:100,paddingRight:16,backgroundColor:'rgba(0,0,0,0.28)'},menuPanel:{minWidth:205,backgroundColor:'#292929',borderRadius:9,paddingVertical:6,borderWidth:1,borderColor:'#3a3a3a'},menuItem:{paddingHorizontal:16,paddingVertical:12},menuItemText:{color:'#eee',fontSize:14},menuDivider:{height:1,backgroundColor:'#444',marginVertical:4},modalBackdrop:{flex:1,justifyContent:'center',padding:22,backgroundColor:'rgba(0,0,0,0.65)'},sheet:{backgroundColor:'#242424',borderRadius:12,padding:18,maxHeight:'70%'},sheetHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:12},sheetTitle:{color:'#fff',fontSize:17,fontWeight:'700'},sheetClose:{color:'#aaa',fontSize:28,lineHeight:30},listChoice:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingVertical:14,borderTopWidth:1,borderTopColor:'#383838'},listChoiceText:{color:'#eee',fontSize:14},listChoiceArrow:{color:'#aaa',fontSize:23},emptyLists:{color:'#999',fontSize:13,paddingVertical:18},editPanel:{backgroundColor:'#242424',borderRadius:12,padding:18},editInput:{marginTop:14,minHeight:130,maxHeight:220,textAlignVertical:'top',borderWidth:1,borderColor:'#444',borderRadius:8,padding:12,color:'#fff',fontSize:14},editActions:{flexDirection:'row',justifyContent:'flex-end',alignItems:'center',gap:18,marginTop:16},cancelText:{color:'#aaa',fontSize:14},saveButton:{paddingHorizontal:18,paddingVertical:10,borderRadius:6},saveButtonText:{color:'#fff',fontSize:13,fontWeight:'700'},
   content:{padding:18,paddingBottom:50},
   reviewSide:{flex:1,minWidth:0},titleBlock:{flexDirection:'row',alignItems:'flex-start',justifyContent:'space-between',gap:12,marginBottom:14},titleHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:12},
-  songHeading:{flex:1,minWidth:0},titleRow:{flexDirection:'row',alignItems:'baseline',flexWrap:'wrap',columnGap:8,rowGap:3},
-  rating:{color:'#FFC2D4',fontSize:15,letterSpacing:1},reviewLikeRow:{flexDirection:'row',alignItems:'center',gap:6,alignSelf:'flex-start',marginTop:12,paddingVertical:3},reviewLikeHeart:{fontSize:20},reviewLikeLabel:{color:'#aaa',fontSize:12},ratingAndLike:{flexDirection:'row',alignItems:'center',gap:12,marginTop:8,marginBottom:2},inlineLike:{flexDirection:'row',alignItems:'center',gap:5},likeCount:{color:'#999',fontSize:12},listenedDate:{color:'#777',fontSize:11,marginBottom:10},authorRow:{flexDirection:'row',alignItems:'center',gap:7,marginBottom:10},
+  songHeading:{flex:1,minWidth:0},titleStack:{flexDirection:'column',alignItems:'flex-start',alignSelf:'stretch',width:'100%'},titleRow:{flexDirection:'row',alignItems:'baseline',flexWrap:'nowrap',columnGap:8,marginTop:6,alignSelf:'flex-start',width:'100%'},
+  rating:{color:'#FFC2D4',fontSize:15,letterSpacing:1},reviewLikeRow:{flexDirection:'row',alignItems:'center',gap:6,alignSelf:'flex-start',marginTop:12,paddingVertical:3},reviewLikeHeart:{fontSize:20},reviewLikeLabel:{color:'#aaa',fontSize:12},ratingAndLike:{flexDirection:'row',alignItems:'center',gap:12,marginTop:8,marginBottom:2},inlineLike:{flexDirection:'row',alignItems:'center',gap:5},likeCount:{color:'#999',fontSize:12},listenedDate:{color:'#777',fontSize:11,lineHeight:14,marginTop:4,marginBottom:10,width:'100%',flexShrink:0},authorRow:{flexDirection:'row',alignItems:'center',gap:7,marginBottom:10},
   authorAvatar:{width:30,height:30,borderRadius:15,backgroundColor:'#333'},authorName:{color:'#aaa',fontSize:12,flexShrink:1},
   songTitle:{color:'#fff',fontSize:18,fontWeight:'600',lineHeight:24,flexShrink:1},releaseYear:{color:'#999',fontSize:13},
   cover:{width:116,height:116,borderRadius:5,backgroundColor:'#292929'},reviewText:{color:'#eee',fontSize:14,lineHeight:21,marginTop:2},

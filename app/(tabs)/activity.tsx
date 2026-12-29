@@ -1,8 +1,8 @@
 import { useAppTheme } from '@/context/ThemeContext';
 import { supabase } from '@/utils/supabase';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { flushPendingActivities } from '@/utils/activity';
+import { useCallback, useEffect, useState } from 'react';
+import { flushPendingActivities, getPendingActivityCount } from '@/utils/activity';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   ActivityIndicator,
@@ -106,6 +106,13 @@ export default function Activity() {
   const { backgroundColor, accentColor } = useAppTheme();
   const params = useLocalSearchParams<{ tab?: string }>();
   const [activeTab, setActiveTab] = useState<ActivityTab>(params.tab === 'You' ? 'You' : 'Friends');
+
+  useEffect(() => {
+    if (params.tab === 'You' || params.tab === 'Friends' || params.tab === 'Incoming') {
+      setActiveTab(params.tab);
+    }
+  }, [params.tab]);
+
   const [youItems, setYouItems] = useState<ActivityEntry[]>([]);
   const [friendItems, setFriendItems] = useState<ActivityEntry[]>([]);
   const [incomingItems, setIncomingItems] = useState<any[]>([]);
@@ -132,8 +139,17 @@ export default function Activity() {
         return;
       }
 
-      const pendingCount = await flushPendingActivities();
-      setPendingSyncCount(pendingCount);
+      try {
+        const pendingCount = await flushPendingActivities(myId);
+        setPendingSyncCount(pendingCount);
+      } catch (syncError) {
+        console.error('Activity sync failed; continuing feed load:', syncError);
+        try {
+          setPendingSyncCount(await getPendingActivityCount());
+        } catch (queueError) {
+          console.error('Could not read pending activity count:', queueError);
+        }
+      }
 
       const [followingResult, incomingWithDateResult] = await Promise.all([
         supabase.from('friendships').select('friend_id').eq('user_id', myId),
@@ -145,10 +161,18 @@ export default function Activity() {
       // Keep Incoming working even when that optional timestamp is unavailable.
       let incomingRowsData: any[] = incomingWithDateResult.data || [];
       if (incomingWithDateResult.error) {
+        const missingColumn =
+          incomingWithDateResult.error.code === '42703' ||
+          incomingWithDateResult.error.code === 'PGRST204' ||
+          incomingWithDateResult.error.code === 'PGRST200';
+
+        if (!missingColumn) throw incomingWithDateResult.error;
+
         const incomingFallback = await supabase
           .from('friendships')
           .select('user_id')
           .eq('friend_id', myId);
+
         if (incomingFallback.error) throw incomingFallback.error;
         incomingRowsData = incomingFallback.data || [];
       }
@@ -190,13 +214,23 @@ export default function Activity() {
       });
 
       // Keep older device-only reviews visible, without duplicating cloud review events.
+      const reviewKey = (id: unknown, type: unknown) =>
+        `${String(type || 'album')}:${String(id)}`;
+
       const cloudReviewKeys = new Set(
         ownActivities
           .filter((entry) => entry.activity_type === 'reviewed')
-          .map((entry) => String(entry.item_key))
+          .map((entry) => reviewKey(
+            entry.item_key,
+            entry.data?.type || 'album'
+          ))
       );
+
       const legacyEntries: ActivityEntry[] = legacyReviews
-        .filter((review: any) => review?.albumId && !cloudReviewKeys.has(String(review.albumId)))
+        .filter((review: any) =>
+          review?.albumId &&
+          !cloudReviewKeys.has(reviewKey(review.albumId, review.itemType))
+        )
         .map((review: any, index: number) => ({
           id: `legacy-review-${review.id || review.albumId || index}`,
           user_id: myId,
@@ -243,22 +277,74 @@ export default function Activity() {
   useFocusEffect(
     useCallback(() => {
       loadAll();
-      const channel = supabase
-        .channel('main-activity-live')
-        .on(
-          'postgres_changes',
-          { event: '*', schema: 'public', table: 'user_activity' },
-          () => { void loadAll(false); }
-        )
-        .on(
-          'postgres_changes',
-          { event: '*', schema: 'public', table: 'friendships' },
-          () => { void loadAll(false); }
-        )
-        .subscribe();
+      let channel: ReturnType<typeof supabase.channel> | null = null;
+      let active = true;
+
+      let rebuildingSubscriptions = false;
+
+      async function refreshFollowSubscriptions() {
+        if (rebuildingSubscriptions || !active) return;
+        rebuildingSubscriptions = true;
+        try {
+          await loadAll(false);
+          if (!active) return;
+          const oldChannel = channel;
+          channel = null;
+          if (oldChannel) await supabase.removeChannel(oldChannel);
+          await subscribeToRelevantActivity();
+        } finally {
+          rebuildingSubscriptions = false;
+        }
+      }
+
+      async function subscribeToRelevantActivity() {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!active || !user) return;
+
+        const { data: relations, error } = await supabase
+          .from('friendships')
+          .select('friend_id')
+          .eq('user_id', user.id);
+
+        if (!active || error) return;
+
+        const userIds = [...new Set([user.id, ...(relations || []).map((row: any) => row.friend_id)])];
+        let nextChannel = supabase.channel('main-activity-live');
+
+        userIds.forEach((userId) => {
+          nextChannel = nextChannel.on(
+            'postgres_changes',
+            {
+              event: '*',
+              schema: 'public',
+              table: 'user_activity',
+              filter: `user_id=eq.${userId}`,
+            },
+            () => { void loadAll(false); }
+          );
+        });
+
+        nextChannel = nextChannel
+          .on('postgres_changes', {
+            event: '*', schema: 'public', table: 'friendships',
+            filter: `user_id=eq.${user.id}`,
+          }, () => { void refreshFollowSubscriptions(); })
+          .on('postgres_changes', {
+            event: '*', schema: 'public', table: 'friendships',
+            filter: `friend_id=eq.${user.id}`,
+          }, () => { void refreshFollowSubscriptions(); });
+
+        if (active) {
+          channel = nextChannel;
+          void nextChannel.subscribe();
+        }
+      }
+
+      void subscribeToRelevantActivity();
 
       return () => {
-        void supabase.removeChannel(channel);
+        active = false;
+        if (channel) void supabase.removeChannel(channel);
       };
     }, [loadAll])
   );
@@ -278,7 +364,7 @@ export default function Activity() {
     if (entry.activity_type === 'created_list' || item.type === 'list') {
       router.push({
         pathname: '/lists',
-        params: { userId: entry.user_id },
+        params: { userId: entry.user_id, listId: entry.item_key },
       } as any);
       return;
     }

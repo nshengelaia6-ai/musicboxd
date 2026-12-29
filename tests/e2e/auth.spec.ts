@@ -75,4 +75,21 @@ test.describe('Authentication screen', () => {
 
     await expect(page.getByText('Passwords do not match.')).toBeVisible();
   });
+  test('logs in with the test account', async ({ page }) => {
+    const email = process.env.E2E_TEST_EMAIL;
+    const password = process.env.E2E_TEST_PASSWORD;
+
+    test.skip(!email || !password, 'Test account credentials are missing');
+
+    await page.goto('/auth');
+
+    await page.getByPlaceholder('you@example.com').last().fill(email!);
+    await page.getByPlaceholder('Enter your password', { exact: true }).last().fill(password!);
+
+    await page.getByTestId('auth-submit-button').click();
+
+    await expect(page.getByText('Popular This Week')).toBeVisible({
+      timeout: 15000,
+    });
+  });
 });

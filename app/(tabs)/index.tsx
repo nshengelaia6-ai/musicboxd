@@ -810,7 +810,10 @@ export default function Home() {
     <>
       <ScrollView
         style={[styles.container, { backgroundColor }]}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { paddingBottom: 180 }]}
+        showsVerticalScrollIndicator
+        directionalLockEnabled
+        nestedScrollEnabled
       >
         <View style={styles.header}>
           <Text style={styles.pageTitle}>Musicboxd</Text>
@@ -895,60 +898,107 @@ export default function Home() {
           })}
         </ScrollView>
 
-        {/* POPULAR THIS WEEK */}
+        {/* NEW FROM FRIENDS */}
         <View style={styles.headingRow}>
-          <Text style={styles.headingInline}>Popular This Week</Text>
+          <Text style={styles.headingInline}>New from Friends</Text>
+          <TouchableOpacity
+            onPress={() => router.push({ pathname: '/friends-music', params: { type: 'new' } } as any)}
+            accessibilityRole="button"
+            hitSlop={10}
+          >
+            <Text style={{ color: '#888888', fontSize: 25, fontWeight: '400' }}>›</Text>
+          </TouchableOpacity>
         </View>
-        {popularThisWeekLoading ? (
+        {friendFeedLoading ? (
           <ActivityIndicator
             color={accentColor}
             style={styles.sectionLoading}
           />
-        ) : popularThisWeekError ? (
+        ) : friendFeedError ? (
           <Text style={styles.sectionError}>
-            {popularThisWeekError}
+            {friendFeedError}
           </Text>
-        ) : popularThisWeek.length === 0 ? (
+        ) : newFromFriends.length === 0 ? (
           <View style={styles.emptySection}>
             <Text style={styles.emptyText}>
-              Popular tracks from this week will appear here.
+              Your friends&apos; music activity will appear here.
             </Text>
+
+            <TouchableOpacity
+              onPress={() => router.push('/find-people' as any)}
+              accessibilityRole="button"
+            >
+              <Text
+                style={[
+                  styles.discoverLink,
+                  { color: accentColor },
+                ]}
+              >
+                Find people
+              </Text>
+            </TouchableOpacity>
           </View>
         ) : (
           <FlatList
             horizontal
-            data={popularThisWeek.slice(0, 12)}
-            keyExtractor={(item: any) => item.item_id}
+            data={newFromFriends.slice(0, 12)}
+            keyExtractor={(item) => item.id}
             showsHorizontalScrollIndicator={false}
-            renderItem={({ item }: any) => (
-              <TouchableOpacity style={styles.card} activeOpacity={0.8} onPress={() => openFriendTrack(item)}>
+            renderItem={({ item }) => (
+              <TouchableOpacity
+                style={styles.friendActivityCard}
+                activeOpacity={0.8}
+                onPress={() => openFriendActivity(item)}
+              >
                 {item.cover_url ? (
                   <Image
                     source={{ uri: item.cover_url }}
-                    style={styles.cover}
+                    style={styles.friendActivityCover}
+                    resizeMode="cover"
                   />
                 ) : (
-                  <View style={[styles.cover, styles.noCover]}>
+                  <View style={[styles.friendActivityCover, styles.noCover]}>
                     <Text style={styles.noCoverText}>♪</Text>
                   </View>
                 )}
-
-                <Text style={styles.trackName} numberOfLines={1}>
-                  {item.item_name}
-                </Text>
-
-                <Text style={styles.artistName} numberOfLines={1}>
-                  {item.artist_name}
-                </Text>
-                <Text style={styles.artistName} numberOfLines={1}>
-                  {Number(item.listener_count || 0)} listeners · {Number(item.review_count || 0)} reviews · {Number(item.review_like_count || 0)} review likes
-                </Text>
+                <View style={styles.friendActivityHeader}>
+                  {item.users?.avatar_url ? (
+                    <Image source={{ uri: item.users.avatar_url }} style={styles.friendActivityAvatar} />
+                  ) : (
+                    <View style={[styles.friendActivityAvatar, styles.friendActivityAvatarFallback]}>
+                      <Text style={styles.friendActivityAvatarInitial}>
+                        {(item.users?.username || 'U').charAt(0).toUpperCase()}
+                      </Text>
+                    </View>
+                  )}
+                  <View style={styles.friendActivityUserInfo}>
+                    <Text style={styles.friendActivityUsername} numberOfLines={1}>
+                      {item.users?.username || 'User'}
+                    </Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      {Number(item.rating) > 0 ? (
+                        <Text style={styles.friendActivityRating}>
+                          {'★'.repeat(Math.floor(Math.min(5, Number(item.rating))))}{Number(item.rating) % 1 ? '½' : ''}
+                        </Text>
+                      ) : null}
+                      {item.review?.trim() ? (
+                        <View style={{ width: 14, height: 14, justifyContent: 'space-between', paddingVertical: 2 }}>
+                        <View style={{ height: 1.5, width: 14, backgroundColor: '#9A9A9A', borderRadius: 2 }} />
+                        <View style={{ height: 1.5, width: 14, backgroundColor: '#9A9A9A', borderRadius: 2 }} />
+                        <View style={{ height: 1.5, width: 14, backgroundColor: '#9A9A9A', borderRadius: 2 }} />
+                      </View>
+                      ) : null}
+                    </View>
+                  </View>
+                </View>
+                {item.liked ? <Text style={styles.friendActivityLike}>♥</Text> : null}
 
               </TouchableOpacity>
             )}
           />
         )}
-        {/* FRIENDS' MONTHLY FAVS */}
+
+              {/* FRIENDS' MONTHLY FAVS */}
         <View style={styles.headingRow}>
           <Text style={styles.headingInline}>Friends&apos; Monthly Favs</Text>
           <TouchableOpacity onPress={() => router.push('/friends-monthly-favs' as any)} accessibilityRole="button" hitSlop={10}>
@@ -1023,113 +1073,50 @@ export default function Home() {
           </ScrollView>
         )}
 
-        {/* NEW FROM FRIENDS */}
+        {/* POPULAR THIS WEEK */}
         <View style={styles.headingRow}>
-          <Text style={styles.headingInline}>New from Friends</Text>
-          <TouchableOpacity
-            onPress={() => router.push({ pathname: '/friends-music', params: { type: 'new' } } as any)}
-            accessibilityRole="button"
-            hitSlop={10}
-          >
-            <Text style={{ color: '#888888', fontSize: 25, fontWeight: '400' }}>›</Text>
-          </TouchableOpacity>
+          <Text style={styles.headingInline}>Popular This Week</Text>
         </View>
-        {friendFeedLoading ? (
+        {popularThisWeekLoading ? (
           <ActivityIndicator
             color={accentColor}
             style={styles.sectionLoading}
           />
-        ) : friendFeedError ? (
+        ) : popularThisWeekError ? (
           <Text style={styles.sectionError}>
-            {friendFeedError}
+            {popularThisWeekError}
           </Text>
-        ) : newFromFriends.length === 0 ? (
+        ) : popularThisWeek.length === 0 ? (
           <View style={styles.emptySection}>
             <Text style={styles.emptyText}>
-              Your friends&apos; music activity will appear here.
+              Popular tracks from this week will appear here.
             </Text>
-
-            <TouchableOpacity
-              onPress={() => router.push('/find-people' as any)}
-              accessibilityRole="button"
-            >
-              <Text
-                style={[
-                  styles.discoverLink,
-                  { color: accentColor },
-                ]}
-              >
-                Find people
-              </Text>
-            </TouchableOpacity>
           </View>
         ) : (
           <FlatList
             horizontal
-            data={newFromFriends.slice(0, 12)}
-            keyExtractor={(item) => item.id}
+            data={popularThisWeek.slice(0, 12)}
+            keyExtractor={(item: any) => item.item_id}
             showsHorizontalScrollIndicator={false}
-            renderItem={({ item }) => (
-              <TouchableOpacity
-                style={styles.friendActivityCard}
-                activeOpacity={0.8}
-                onPress={() => openFriendActivity(item)}
-              >
+            renderItem={({ item }: any) => (
+              <TouchableOpacity style={styles.card} activeOpacity={0.8} onPress={() => openFriendTrack(item)}>
                 {item.cover_url ? (
                   <Image
                     source={{ uri: item.cover_url }}
-                    style={styles.friendActivityCover}
-                    resizeMode="cover"
+                    style={styles.cover}
                   />
                 ) : (
-                  <View style={[styles.friendActivityCover, styles.noCover]}>
+                  <View style={[styles.cover, styles.noCover]}>
                     <Text style={styles.noCoverText}>♪</Text>
                   </View>
                 )}
-                <Text style={styles.friendActivityItemName} numberOfLines={2}>
-                  {item.item_name}
-                </Text>
-                {!!item.artist_name && (
-                  <Text style={styles.friendActivityArtistName} numberOfLines={1}>
-                    {item.artist_name}
-                  </Text>
-                )}
-                <View style={styles.friendActivityHeader}>
-                  {item.users?.avatar_url ? (
-                    <Image source={{ uri: item.users.avatar_url }} style={styles.friendActivityAvatar} />
-                  ) : (
-                    <View style={[styles.friendActivityAvatar, styles.friendActivityAvatarFallback]}>
-                      <Text style={styles.friendActivityAvatarInitial}>
-                        {(item.users?.username || 'U').charAt(0).toUpperCase()}
-                      </Text>
-                    </View>
-                  )}
-                  <View style={styles.friendActivityUserInfo}>
-                    <Text style={styles.friendActivityUsername} numberOfLines={1}>
-                      {item.users?.username || 'User'}
-                    </Text>
-                    {Number(item.rating) > 0 ? (
-                      <Text style={styles.friendActivityRating}>
-                        {'★'.repeat(Math.floor(Math.min(5, Number(item.rating))))}{Number(item.rating) % 1 ? '½' : ''}
-                      </Text>
-                    ) : null}
-                  </View>
-                </View>
-                {item.liked ? <Text style={styles.friendActivityLike}>♥</Text> : null}
-                {item.review?.trim() ? (
-                  <View style={styles.friendActivityReviewRow}>
-                    <Text style={styles.friendActivityReviewIcon}>✎</Text>
-                    <Text style={styles.friendActivityReview}>
-                      {item.review}
-                    </Text>
-                  </View>
-                ) : null}
+
+
               </TouchableOpacity>
             )}
           />
         )}
-
-      </ScrollView>
+</ScrollView>
       {/* MONTHLY FAVORITE PICKER */}
       <Modal
         visible={pickerVisible}
@@ -1146,7 +1133,7 @@ export default function Home() {
             </TouchableOpacity>
 
             <Text style={styles.pickerTitle}>
-              {editingCommentOnly ? 'Edit comment' : `Monthly favorite ${activeFavIndex + 1}/3`}
+              {editingCommentOnly ? 'Edit note' : `Monthly favorite ${activeFavIndex + 1}/3`}
             </Text>
 
             <View style={styles.pickerSide} />
@@ -1302,22 +1289,27 @@ export default function Home() {
                 </View>
 
                 <Text style={styles.fieldLabel}>
-                  Your comment
+                  Your note
                 </Text>
 
                 <TextInput
                   style={styles.commentInput}
-                  placeholder="Write your comment..."
+                  placeholder="Add a note about this song..."
                   placeholderTextColor="#777"
                   value={comment}
-                  onChangeText={setComment}
+                  onChangeText={(value) => {
+                    const words = value.trim().split(/\s+/).filter(Boolean).slice(0, 5);
+                    if (words.length === 5) {
+                      words[4] = words[4].slice(0, 15);
+                    }
+                    setComment(words.join(' '));
+                  }}
                   multiline
-                  maxLength={500}
                   textAlignVertical="top"
                 />
 
                 <Text style={styles.characterCount}>
-                  {comment.length}/500 characters
+                  {comment.trim() ? comment.trim().split(/\s+/).filter(Boolean).length : 0}/5 words
                 </Text>
               </>
             )}
@@ -1343,7 +1335,7 @@ export default function Home() {
                   <ActivityIndicator color="#000" />
                 ) : (
                   <Text style={styles.saveButtonText}>
-                    {editingCommentOnly ? 'Save Comment' : 'Save Favorite'}
+                    {editingCommentOnly ? 'Save Changes' : 'Save Favorite'}
                   </Text>
                 )}
               </TouchableOpacity>
@@ -1352,94 +1344,102 @@ export default function Home() {
         </View>
       </Modal>
 
-      {/* FAVORITE DETAILS */}
+      {/* FAVORITE ACTION MENU */}
       <Modal
         visible={detailVisible && !!activeFavorite}
         transparent
         animationType="slide"
         onRequestClose={() => setDetailVisible(false)}
       >
-        <Pressable
-          style={styles.overlay}
-          onPress={() => setDetailVisible(false)}
-        />
+        <View style={styles.favMenuOverlay}>
+          <Pressable
+            style={styles.favMenuBackdrop}
+            onPress={() => setDetailVisible(false)}
+          />
+          <View style={styles.favMenuSheet}>
+          <View style={styles.favMenuHandle} />
 
-        <View style={styles.sheet}>
           {activeFavorite && (
             <>
-              {activeFavorite.cover ? (
-                <Image
-                  source={{ uri: activeFavorite.cover }}
-                  style={styles.sheetCover}
-                />
-              ) : (
-                <View style={[styles.sheetCover, styles.noCover]}>
-                  <Text style={styles.noCoverText}>♪</Text>
+              <View style={styles.favMenuHeader}>
+                {activeFavorite.cover ? (
+                  <Image
+                    source={{ uri: activeFavorite.cover }}
+                    style={styles.favMenuCover}
+                  />
+                ) : (
+                  <View style={[styles.favMenuCover, styles.noCover]}>
+                    <Text style={styles.noCoverText}>♪</Text>
+                  </View>
+                )}
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.favMenuTitle} numberOfLines={1}>
+                    {activeFavorite.name}
+                  </Text>
+                  <Text style={styles.favMenuArtist} numberOfLines={1}>
+                    {activeFavorite.artist}
+                  </Text>
                 </View>
-              )}
-
-              <Text style={styles.sheetTitle} numberOfLines={2}>
-                {activeFavorite.name}
-              </Text>
-
-              <Text style={styles.sheetArtist} numberOfLines={1}>
-                {activeFavorite.artist}
-              </Text>
+              </View>
 
               {!!activeFavorite.comment && (
-                <View style={styles.commentDisplay}>
-                  <Text style={styles.commentDisplayLabel}>
-                    YOUR COMMENT
-                  </Text>
-
-                  <Text style={styles.commentDisplayText}>
+                <View style={styles.favMenuNote}>
+                  <Text style={styles.favMenuNoteLabel}>YOUR NOTE</Text>
+                  <Text style={styles.favMenuNoteText}>
                     {activeFavorite.comment}
                   </Text>
                 </View>
               )}
 
               <TouchableOpacity
-                style={styles.sheetBtn}
+                style={styles.favMenuRow}
                 onPress={editFavoriteComment}
               >
-                <Text style={styles.sheetBtnText}>Edit comment</Text>
+                <Text style={styles.favMenuCenteredText}>{activeFavorite.comment?.trim() ? 'Edit' : 'Add note'}</Text>
+                <Text style={styles.favMenuChevron}>›</Text>
               </TouchableOpacity>
 
               {!!activeFavorite.spotifyUrl && (
                 <TouchableOpacity
-                  style={styles.spotifyLink}
+                  style={styles.favMenuRow}
                   onPress={() => {
+                    setDetailVisible(false);
                     router.push({
                       pathname: '/modal' as any,
                       params: { url: activeFavorite.spotifyUrl },
                     });
                   }}
                 >
-                  <Text style={styles.spotifyLinkText}>
-                    Spotify
-                  </Text>
+                  <Text style={styles.favMenuCenteredText}>Open in Spotify</Text>
+                  <Text style={styles.favMenuChevron}>›</Text>
                 </TouchableOpacity>
               )}
 
               <TouchableOpacity
-                style={styles.sheetBtn}
+                style={styles.favMenuRow}
                 onPress={changeFavorite}
               >
-                <Text style={styles.sheetBtnText}>
-                  Change favorite
-                </Text>
+                <Text style={styles.favMenuCenteredText}>Replace song</Text>
+                <Text style={styles.favMenuChevron}>›</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={styles.removeButton}
+                style={styles.favMenuRow}
                 onPress={removeFavorite}
               >
-                <Text style={styles.removeButtonText}>
-                  Remove favorite
-                </Text>
+                <Text style={styles.favMenuCenteredDanger}>Remove song</Text>
+                <Text style={styles.favMenuChevron}>›</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.favMenuDone}
+                onPress={() => setDetailVisible(false)}
+              >
+                <Text style={styles.favMenuDoneText}>Done</Text>
               </TouchableOpacity>
             </>
           )}
+          </View>
         </View>
       </Modal>
     </>
@@ -1892,25 +1892,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   sheetCover: {
-    width: 184,
-    height: 184,
+    width: 164,
+    height: 164,
     borderRadius: 5,
     marginBottom: 18,
     backgroundColor: '#242424',
   },
   sheetTitle: {
     color: '#F2F4F5',
-    fontSize: 17,
-    lineHeight: 22,
+    fontSize: 18,
+    lineHeight: 24,
     fontWeight: '500',
     letterSpacing: -0.2,
     textAlign: 'center',
   },
   sheetArtist: {
     color: '#9BA4AD',
-    fontSize: 12,
-    marginTop: 4,
-    marginBottom: 18,
+    fontSize: 13,
+    marginTop: 6,
+    marginBottom: 20,
     textAlign: 'center',
   },
   commentDisplay: {
@@ -1949,7 +1949,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.3,
   },
   sheetBtn: {
-    backgroundColor: '#293139',
+    backgroundColor: '#252D35',
     borderWidth: 1,
     borderColor: '#3A444D',
     borderRadius: 6,
@@ -1959,23 +1959,146 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   sheetBtnText: {
-    color: '#D5DADF',
+    color: '#E5E9ED',
     fontSize: 13,
-    fontWeight: '500',
+    fontWeight: '600',
     letterSpacing: 0.1,
   },
   removeButton: {
     alignSelf: 'stretch',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#3A444D',
+    borderColor: '#754747',
     borderRadius: 6,
     paddingVertical: 12,
-    marginTop: 2,
+    marginTop: 4,
   },
   removeButtonText: {
-    color: '#AAB4BF',
+    color: '#D18A8A',
     fontSize: 12,
-    fontWeight: '400',
+    fontWeight: '500',
+  },
+
+  favMenuOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.62)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 22,
+  },
+  favMenuBackdrop: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
+  favMenuSheet: {
+    width: '100%',
+    maxWidth: 420,
+    backgroundColor: '#1C1C1E',
+    paddingHorizontal: 20,
+    paddingTop: 18,
+    paddingBottom: 20,
+    borderRadius: 18,
+  },
+  favMenuHandle: {
+    width: 38,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#555',
+    alignSelf: 'center',
+    marginBottom: 18,
+  },
+  favMenuHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 16,
+  },
+  favMenuCover: {
+    width: 48,
+    height: 48,
+    borderRadius: 5,
+    backgroundColor: '#242424',
+  },
+  favMenuTitle: {
+    color: '#fff',
+    fontSize: 14,
+    fontFamily: 'Inter_400Regular',
+  },
+  favMenuArtist: {
+    color: '#999',
+    fontSize: 11,
+    fontFamily: 'Inter_400Regular',
+    marginTop: 3,
+  },
+  favMenuNote: {
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: '#343438',
+  },
+  favMenuNoteLabel: {
+    color: '#aaa',
+    fontSize: 10,
+    letterSpacing: 1.3,
+    marginBottom: 6,
+  },
+  favMenuNoteText: {
+    color: '#ddd',
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  favMenuRow: {
+    position: 'relative',
+    minHeight: 48,
+    borderBottomWidth: 1,
+    borderBottomColor: '#303034',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  favMenuRowText: {
+    color: '#eee',
+    fontSize: 14,
+    fontFamily: 'Inter_400Regular',
+  },
+  favMenuCenteredText: {
+    color: '#eee',
+    fontSize: 14,
+    fontFamily: 'Inter_400Regular',
+    flex: 1,
+    textAlign: 'center',
+  },
+  favMenuDanger: {
+    color: '#ff8585',
+    fontSize: 14,
+    fontFamily: 'Inter_400Regular',
+  },
+  favMenuCenteredDanger: {
+    color: '#ff8585',
+    fontSize: 14,
+    fontFamily: 'Inter_400Regular',
+    flex: 1,
+    textAlign: 'center',
+  },
+  favMenuChevron: {
+    position: 'absolute',
+    right: 0,
+    color: '#888',
+    fontSize: 22,
+  },
+  favMenuDone: {
+    backgroundColor: '#30343A',
+    borderRadius: 8,
+    paddingVertical: 12,
+    alignItems: 'center',
+    marginTop: 16,
+  },
+  favMenuDoneText: {
+    color: '#fff',
+    fontSize: 14,
+    fontFamily: 'Inter_400Regular',
   },
 });

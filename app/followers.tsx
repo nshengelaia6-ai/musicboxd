@@ -1,6 +1,5 @@
 import { useAppTheme } from '@/context/ThemeContext';
 import { supabase } from '@/utils/supabase';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
@@ -41,7 +40,9 @@ export default function Followers() {
         setError('');
 
         try {
-          const myId = await AsyncStorage.getItem('supabase_user_id');
+          const { data: { user }, error: authError } = await supabase.auth.getUser();
+          if (authError) throw authError;
+          const myId = user?.id;
           if (!myId) throw new Error('Sign in to view your followers.');
 
           const { data: relations, error: relationError } = await supabase
@@ -99,7 +100,9 @@ export default function Followers() {
   );
 
   async function toggleFollowBack(targetId: string) {
-    const myId = await AsyncStorage.getItem('supabase_user_id');
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError) throw authError;
+      const myId = user?.id;
     if (!myId) {
       setError('Please sign in again.');
       return;
@@ -148,7 +151,9 @@ export default function Followers() {
     const target = menuUser;
 
     try {
-      const myId = await AsyncStorage.getItem('supabase_user_id');
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError) throw authError;
+      const myId = user?.id;
       if (!myId) throw new Error('Please sign in again.');
 
       const { error: deleteError } = await supabase
@@ -172,7 +177,9 @@ export default function Followers() {
     const target = menuUser;
 
     try {
-      const myId = await AsyncStorage.getItem('supabase_user_id');
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError) throw authError;
+      const myId = user?.id;
       if (!myId) throw new Error('Please sign in again.');
 
       const { error: blockError } = await supabase

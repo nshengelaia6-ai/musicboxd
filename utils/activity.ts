@@ -1,5 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Crypto from 'expo-crypto';
 import { supabase } from '@/utils/supabase';
+import {
+  pendingActivityKey,
+  normalizePendingActivities,
+  getRemainingActivities,
+} from '@/utils/activityQueue';
 
 export type ActivityType =
   | 'listened'
@@ -11,85 +17,113 @@ export type ActivityType =
   | 'followed_artist';
 
 type PendingActivity = {
+  id: string;
   user_id: string;
   activity_type: ActivityType;
   item_key: string;
   data: Record<string, any>;
 };
 
-let flushInProgress = false;
+let queueOperation: Promise<void> = Promise.resolve();
 
-function pendingKey(userId: string) {
-  return `pending_activity_sync_${userId}`;
+async function withQueueLock<T>(operation: () => Promise<T>): Promise<T> {
+  const previous = queueOperation;
+  let release!: () => void;
+  queueOperation = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+
+  await previous;
+  try {
+    return await operation();
+  } finally {
+    release();
+  }
+}
+
+const pendingKey = pendingActivityKey;
+
+export async function getPendingActivityCount(): Promise<number> {
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError) throw userError;
+  if (!user) return 0;
+
+  return withQueueLock(async () => (await readPending(user.id)).length);
 }
 
 async function readPending(userId: string): Promise<PendingActivity[]> {
   try {
     const raw = await AsyncStorage.getItem(pendingKey(userId));
     if (!raw) return [];
+
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    const normalized = normalizePendingActivities(
+      parsed,
+      () => Crypto.randomUUID()
+    ) as PendingActivity[];
+
+    await AsyncStorage.setItem(
+      pendingKey(userId),
+      JSON.stringify(normalized)
+    );
+
+    return normalized;
   } catch (error) {
     console.error('Could not read pending activity queue:', error);
-    return [];
+    throw error;
   }
 }
-
 /**
  * Retries activity rows that could not be sent earlier.
  * Returns the number of rows still waiting to sync.
  */
-export async function flushPendingActivities(): Promise<number> {
-  if (flushInProgress) {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      return user ? (await readPending(user.id)).length : 0;
-    } catch {
-      return 0;
-    }
-  }
-
-  flushInProgress = true;
+export async function flushPendingActivities(expectedUserId?: string): Promise<number> {
   try {
-    const {
-      data: { user },
-      error: userError,
-    } = await supabase.auth.getUser();
+    return await withQueueLock(async () => {
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser();
 
-    if (userError) throw userError;
-    if (!user) return 0;
+      if (userError) throw userError;
+      if (!user || (expectedUserId && user.id !== expectedUserId)) return 0;
 
-    const key = pendingKey(user.id);
-    const pending = await readPending(user.id);
-    if (!pending.length) return 0;
+      const key = pendingKey(user.id);
+      const pending = await readPending(user.id);
+      if (!pending.length) return 0;
 
-    let sent = 0;
-    for (const item of pending) {
-      const { error } = await supabase.from('user_activity').insert(item);
-      if (error) {
-        console.error('Pending activity sync failed:', error);
-        break;
+      let sent = 0;
+
+      for (const item of pending) {
+        const { error } = await supabase
+          .from('user_activity')
+          .upsert(item, { onConflict: 'id' });
+
+        if (error) {
+          console.error('Pending activity sync failed:', error);
+          break;
+        }
+
+        sent += 1;
       }
-      sent += 1;
-    }
 
-    const remaining = pending.slice(sent);
-    if (remaining.length) {
-      await AsyncStorage.setItem(key, JSON.stringify(remaining));
-    } else {
-      await AsyncStorage.removeItem(key);
-    }
-    return remaining.length;
+      const remaining = getRemainingActivities(pending, sent);
+
+      if (remaining.length) {
+        await AsyncStorage.setItem(key, JSON.stringify(remaining));
+      } else {
+        await AsyncStorage.removeItem(key);
+      }
+
+      return remaining.length;
+    });
   } catch (error) {
     console.error('Could not sync pending activity:', error);
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      return user ? (await readPending(user.id)).length : 0;
-    } catch {
-      return 0;
-    }
-  } finally {
-    flushInProgress = false;
+    throw error;
   }
 }
 
@@ -107,26 +141,29 @@ export async function recordActivity(
     if (userError) throw userError;
     if (!user) return false;
 
-    // Retry older events first, but do not block the current user action if offline.
-    await flushPendingActivities();
-
     const activity: PendingActivity = {
+      id: Crypto.randomUUID(),
       user_id: user.id,
       activity_type: activityType,
       item_key: String(itemKey),
       data,
     };
 
-    const { error } = await supabase.from('user_activity').insert(activity);
-    if (error) {
+    await withQueueLock(async () => {
       const pending = await readPending(user.id);
       pending.push(activity);
-      await AsyncStorage.setItem(pendingKey(user.id), JSON.stringify(pending));
-      console.error('Activity saved locally and queued for sync:', error);
-      return false;
-    }
+      await AsyncStorage.setItem(
+        pendingKey(user.id),
+        JSON.stringify(pending)
+      );
+    });
 
-    return true;
+    await flushPendingActivities(user.id);
+
+    return await withQueueLock(async () => {
+      const pending = await readPending(user.id);
+      return !pending.some((item) => item.id === activity.id);
+    });
   } catch (error) {
     console.error('Activity recording failed:', error);
     return false;

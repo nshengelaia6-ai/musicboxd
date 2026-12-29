@@ -442,23 +442,28 @@ export default function TrackPage() {
           .delete().eq('user_id', user.id).eq('item_key', String(track.id)).eq('activity_type', activityType);
         if (removeActivityError) console.warn('Could not remove track activity:', removeActivityError);
       }
-      setMyActivity(current => current.filter((entry: any) => entry.activity_type !== activityType));
+      setMyActivity(current => current.filter((entry: any) => !(entry.activity_type === activityType && String(entry.item_key) === String(track.id))));
     }
     // Unchecking "Listened" only changes the current collection state.
     // Historical listened events remain append-only so the Diary keeps every listen.
   }
 
 
-  async function openLists() {
+  function openLists() {
     setMenuVisible(false);
-    try {
-      const lists = await loadUserMusicLists();
-      setUserLists(lists);
-      setListsVisible(true);
-    } catch (error: any) {
-      console.error('Could not load music lists:', error);
-      Alert.alert('Could not load lists', error?.message || 'Please try again.');
-    }
+    if (!track) return;
+
+    router.push({
+      pathname: '/lists/add',
+      params: {
+        itemId: String(track.id),
+        itemType: 'track',
+        itemName: track.name || '',
+        artistName: artist || '',
+        cover: cover || '',
+        albumId: String(track.album?.id || ''),
+      },
+    } as any);
   }
 
   async function addTrackToList(listId: string) {

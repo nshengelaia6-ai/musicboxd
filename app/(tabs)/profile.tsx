@@ -171,7 +171,20 @@ export default function Profile() {
         throw userError;
       }
 
+      let savedUsername = '';
+      if (user?.id) {
+        const { data: ownProfile, error: ownProfileError } = await supabase
+          .from('users')
+          .select('username')
+          .eq('id', user.id)
+          .maybeSingle();
+
+        if (ownProfileError) throw ownProfileError;
+        savedUsername = ownProfile?.username?.trim() || '';
+      }
+
       const authUsername =
+        savedUsername ||
         user?.user_metadata?.username?.trim() ||
         user?.email?.split('@')[0] ||
         '';
@@ -227,7 +240,11 @@ export default function Profile() {
       // Retry queued activity events whenever the profile opens, so the profile
       // does not depend on visiting the Activity tab to finish synchronization.
       if (user) {
-        await flushPendingActivities();
+        try {
+          await flushPendingActivities();
+        } catch (syncError) {
+          console.error('Profile activity sync failed; continuing profile load:', syncError);
+        }
       }
 
       // Load the full cloud activity feed for this profile, with legacy local reviews as fallback.
@@ -348,7 +365,7 @@ export default function Profile() {
       setReviews(recentItems);
 
       // Supabase profile data takes priority over device-local cached values.
-      const finalUsername = cloudProfile?.username?.trim() || authUsername || p.username || '';
+      const finalUsername = (cloudProfile?.username?.trim() || authUsername || p.username || '').replace(/^@+/, '');
       const finalBio = cloudProfile?.bio ?? p.bio ?? '';
       const finalAvatar = cloudProfile?.avatar_url ?? p.avatar ?? null;
 
@@ -671,7 +688,11 @@ if (Array.isArray(sourceAlbums)) {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView style={[styles.container, { backgroundColor }]}>
+      <ScrollView
+        style={[styles.container, { backgroundColor }]}
+        contentContainerStyle={{ paddingBottom: 110 }}
+        showsVerticalScrollIndicator
+      >
         <View style={styles.header}>
           <TouchableOpacity
             style={styles.headerBtnLeft}
@@ -806,19 +827,13 @@ if (Array.isArray(sourceAlbums)) {
                     )}
                     {item.isLiked && <Text style={styles.activityHeart}>♥</Text>}
                     {item.hasReview && (
-                      <TouchableOpacity
-                        onPress={() => item.reviewId && router.push({ pathname: '/review/[id]', params: { id: item.reviewId } } as any)}
-                        disabled={!item.reviewId}
-                        accessibilityRole="button"
-                        accessibilityLabel="Open review"
-                        hitSlop={6}
-                      >
+                      <View>
                         <Svg width={11} height={11} viewBox="0 0 14 14">
                           <Line x1="2" y1="3" x2="12" y2="3" stroke="#9BA7B2" strokeWidth="1.2" strokeLinecap="round" />
                           <Line x1="2" y1="7" x2="12" y2="7" stroke="#9BA7B2" strokeWidth="1.2" strokeLinecap="round" />
                           <Line x1="2" y1="11" x2="12" y2="11" stroke="#9BA7B2" strokeWidth="1.2" strokeLinecap="round" />
                         </Svg>
-                      </TouchableOpacity>
+                      </View>
                     )}
                   </View>
                 </TouchableOpacity>

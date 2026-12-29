@@ -9,8 +9,9 @@ import { ActivityIndicator, Alert, FlatList, Image, KeyboardAvoidingView, Modal,
 
 export default function Lists() {
   const router = useRouter();
-  const { userId } = useLocalSearchParams<{ userId?: string }>();
+  const { userId, listId } = useLocalSearchParams<{ userId?: string; listId?: string }>();
   const [isOtherProfile, setIsOtherProfile] = useState(false);
+  const [listOwner, setListOwner] = useState<any | null>(null);
   const { backgroundColor, accentColor } = useAppTheme();
   const [lists, setLists] = useState<any[]>([]);
   const [showCreate, setShowCreate] = useState(false);
@@ -98,6 +99,13 @@ export default function Lists() {
           if (active) setIsOtherProfile(remote);
 
           if (remote) {
+            const { data: ownerData } = await supabase
+              .from('users')
+              .select('username, avatar_url, bio')
+              .eq('id', userId)
+              .maybeSingle();
+            if (active) setListOwner(ownerData || null);
+
             const { data, error } = await supabase
               .from('music_lists')
               .select('id, name, description, privacy, items, created_at, share_token')
@@ -112,6 +120,11 @@ export default function Lists() {
             if (active) {
               setLists(mapped);
               await loadListLikes(mapped, authData.user?.id);
+              const targetList = mapped.find((list: any) => String(list.id) === String(listId));
+              if (targetList) {
+                setSelectedList(targetList);
+                setShowListDetail(true);
+              }
             }
           } else {
             const localRaw = await AsyncStorage.getItem('lists');
@@ -168,7 +181,7 @@ export default function Lists() {
       }
       loadLists();
       return () => { active = false; };
-    }, [userId, loadListLikes])
+    }, [userId, listId, loadListLikes])
   );
 
   async function runSearch(query: string, type: 'album' | 'track') {
@@ -493,6 +506,7 @@ export default function Lists() {
     <SafeAreaView style={[styles.container, { backgroundColor }]}>
       <Stack.Screen options={{ headerShown: false }} />
 
+      {!listId && (
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()}>
           <Text style={styles.back}>{'\u2039'}</Text>
@@ -503,7 +517,8 @@ export default function Lists() {
         </TouchableOpacity>}
       </View>
 
-      {lists.length === 0 ? (
+      )}
+      {listId ? null : lists.length === 0 ? (
         <View style={styles.empty}>
           <Text style={styles.emptyText}>No lists yet</Text>
           <Text style={styles.emptySubtext}>Create your first list</Text>
@@ -518,19 +533,33 @@ export default function Lists() {
               <TouchableOpacity
                 style={styles.listInfo}
                 onPress={() => { setSelectedList(item); setShowListDetail(true); }}
+                activeOpacity={0.85}
                 accessibilityRole="button"
                 accessibilityLabel={`Open ${item.name}`}
               >
-                <Text style={styles.listName}>{item.name}</Text>
-                {item.description ? <Text style={styles.listDesc} numberOfLines={1}>{item.description}</Text> : null}
-                <Text style={styles.listMeta}>{item.albums?.length || 0} items</Text>
+                <View style={styles.listCardHeader}>
+                  <Text style={styles.listName} numberOfLines={1}>{item.name}</Text>
+                  {isOtherProfile && (
+                    <View style={styles.listCardOwner}>
+                      {listOwner?.avatar_url ? (
+                        <Image source={{ uri: listOwner.avatar_url }} style={styles.listCardAvatar} />
+                      ) : (
+                        <View style={[styles.listCardAvatar, styles.listCardAvatarFallback]}>
+                          <Text style={styles.listCardInitial}>{(listOwner?.username || 'M').charAt(0).toUpperCase()}</Text>
+                        </View>
+                      )}
+                      <Text style={styles.listCardUsername} numberOfLines={1}>{listOwner?.username || 'Music lover'}</Text>
+                    </View>
+                  )}
+                </View>
+                {!!item.albums?.length && (
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.listCardCovers}>
+                    {item.albums.filter((entry: any) => entry?.cover).map((entry: any, index: number) => (
+                      <Image key={`${item.id}-${entry.id || index}`} source={{ uri: entry.cover }} style={styles.listCardCover} />
+                    ))}
+                  </ScrollView>
+                )}
               </TouchableOpacity>
-              {isOtherProfile && item.privacy === 'public' ? (
-                <TouchableOpacity style={styles.listLikeButton} onPress={() => void toggleListLike(item)} disabled={likeLoading}>
-                  <Text style={[styles.listLikeHeart, listLikes[String(item.id)]?.liked && { color: accentColor }]}>{listLikes[String(item.id)]?.liked ? '♥' : '♡'}</Text>
-                  <Text style={styles.listLikeCount}>{listLikes[String(item.id)]?.count || 0}</Text>
-                </TouchableOpacity>
-              ) : <Text style={styles.arrow}>{'\u203A'}</Text>}
             </View>
           )}
         />
@@ -712,24 +741,51 @@ export default function Lists() {
         </View>
       </Modal>
 
-      <Modal visible={showListDetail} animationType="slide" onRequestClose={() => setShowListDetail(false)}>
-        <SafeAreaView style={styles.listPage}>
+      {showListDetail && (
+        <SafeAreaView style={[styles.listPage, { backgroundColor }]}>
           <View style={styles.listPageHeader}>
-            <TouchableOpacity onPress={() => setShowListDetail(false)}>
+            <TouchableOpacity onPress={() => listId ? router.back() : setShowListDetail(false)}>
               <Text style={styles.listPageBack}>Back</Text>
             </TouchableOpacity>
-            <Text style={styles.listPageTitle} numberOfLines={1}>{selectedList?.name}</Text>
-            {!isOtherProfile && <TouchableOpacity onPress={() => setShowListMenu(true)} style={styles.menuTrigger}>
-              <Text style={styles.menuDots}>...</Text>
-            </TouchableOpacity>}
+            <Text style={styles.listPageTitle}>List</Text>
+            <View style={styles.listHeaderActions}>
+              <TouchableOpacity onPress={() => setShowListMenu(true)} style={styles.menuTrigger}>
+                <Text style={styles.menuDots}>...</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => Alert.alert('Filter', 'Filter options coming soon.')} style={styles.filterTrigger}>
+                <Text style={styles.filterIcon}>☷</Text>
+              </TouchableOpacity>
+            </View>
           </View>
-          {!!selectedList?.description && <Text style={styles.listPageDescription}>{selectedList.description}</Text>}
+
+          {isOtherProfile && (
+            <View style={styles.listOwnerProfile}>
+              {listOwner?.avatar_url ? (
+                <Image source={{ uri: listOwner.avatar_url }} style={styles.listOwnerAvatar} />
+              ) : (
+                <View style={[styles.listOwnerAvatar, styles.listOwnerAvatarFallback]}>
+                  <Text style={styles.listOwnerInitial}>{(listOwner?.username || 'M').charAt(0).toUpperCase()}</Text>
+                </View>
+              )}
+              <Text style={styles.listOwnerUsername} numberOfLines={1}>
+                {listOwner?.username || 'Music lover'}
+              </Text>
+              {!!listOwner?.bio?.trim() && (
+                <Text style={styles.listOwnerBio}>{listOwner.bio}</Text>
+              )}
+            </View>
+          )}
+
           {isOtherProfile && selectedList?.privacy === 'public' && (
             <TouchableOpacity style={styles.detailLikeButton} onPress={() => void toggleListLike(selectedList)} disabled={likeLoading}>
               <Text style={[styles.detailLikeHeart, listLikes[String(selectedList.id)]?.liked && { color: accentColor }]}>
                 {listLikes[String(selectedList.id)]?.liked ? '♥' : '♡'}
               </Text>
-              <Text style={styles.detailLikeText}>{listLikes[String(selectedList.id)]?.count || 0} likes</Text>
+              <Text style={styles.detailLikeText}>
+                {(listLikes[String(selectedList.id)]?.count || 0) > 0
+                  ? `${listLikes[String(selectedList.id)].count} likes`
+                  : 'No likes yet'}
+              </Text>
             </TouchableOpacity>
           )}
           {(selectedList?.albums || []).length === 0 ? (
@@ -754,7 +810,8 @@ export default function Lists() {
             />
           )}
         </SafeAreaView>
-      </Modal>      <Modal visible={listCarousel} transparent animationType="slide" onRequestClose={() => setListCarousel(false)}>
+      )}
+      <Modal visible={listCarousel} transparent animationType="slide" onRequestClose={() => setListCarousel(false)}>
         <View style={styles.carouselOverlay}>
           <View style={styles.carouselHeader}>
             <Text style={styles.sheetTitle}>{selectedList?.name}</Text>
@@ -785,6 +842,11 @@ export default function Lists() {
       <Modal visible={showListMenu && !isOtherProfile} transparent animationType="fade" onRequestClose={() => setShowListMenu(false)}>
         <Pressable style={styles.overlay} onPress={() => setShowListMenu(false)} />
         <View style={styles.listMenuSheet}>
+          <View style={styles.listMenuOption}>
+            <Text style={styles.listMenuOptionText}>
+              Songs: {(selectedList?.albums || []).filter((item: any) => item.type === 'track').length}
+            </Text>
+          </View>
           <TouchableOpacity style={styles.listMenuOption} onPress={deleteSelectedList}>
             <Text style={styles.listMenuDanger}>Delete</Text>
           </TouchableOpacity>
@@ -815,7 +877,15 @@ const styles = StyleSheet.create({
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   emptyText: { color: '#fff', fontSize: 18, fontWeight: 'bold' },
   emptySubtext: { color: '#666', fontSize: 14, marginTop: 8 },
-  listCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#1e1e1e', borderRadius: 12, padding: 16, marginBottom: 12 },
+  listCard: { backgroundColor: '#1e1e1e', borderRadius: 10, padding: 13, marginBottom: 12 },
+  listCardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 11 },
+  listCardOwner: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '48%', flexShrink: 0 },
+  listCardAvatar: { width: 24, height: 24, borderRadius: 12, backgroundColor: '#303030' },
+  listCardAvatarFallback: { alignItems: 'center', justifyContent: 'center' },
+  listCardInitial: { color: '#ddd', fontSize: 10, fontWeight: '600' },
+  listCardUsername: { color: '#999', fontSize: 11, maxWidth: 95 },
+  listCardCovers: { gap: 7, paddingRight: 3 },
+  listCardCover: { width: 68, height: 68, borderRadius: 4, backgroundColor: '#252525' },
   listInfo: { flex: 1 },
   listName: { color: '#fff', fontSize: 16, fontWeight: '700' },
   listDesc: { color: '#888', fontSize: 13, marginTop: 4 },
@@ -859,6 +929,9 @@ const styles = StyleSheet.create({
   privacyOption: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: '#2a2a2a' },
   privacyOptionText: { color: '#fff', fontSize: 15 },
   privacyCancel: { alignItems: 'center', paddingTop: 18 },
+  listHeaderActions: { flexDirection: 'row', alignItems: 'center', gap: 14, minWidth: 64, justifyContent: 'flex-end' },
+  filterTrigger: { width: 28, height: 36, alignItems: 'center', justifyContent: 'center' },
+  filterIcon: { color: '#fff', fontSize: 23 },
   menuTrigger: { width: 44, alignItems: 'flex-end', justifyContent: 'center' },
   menuDots: { color: '#fff', fontSize: 22, letterSpacing: 2 },
   listMenuSheet: { position: 'absolute', top: 105, right: 20, width: 220, backgroundColor: '#242424', borderRadius: 14, paddingHorizontal: 16, paddingVertical: 6 },
@@ -873,8 +946,15 @@ const styles = StyleSheet.create({
   carouselCover: { width: 260, height: 260, borderRadius: 12, marginBottom: 18 },
   carouselName: { color: '#fff', fontSize: 19, fontWeight: '700' },
   carouselArtist: { color: '#888', fontSize: 15, marginTop: 8 },
-  listPage: { flex: 1, backgroundColor: '#0a0a0a' },
-  listPageHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 16 },
+  listPage: { flex: 1, backgroundColor: 'transparent' },
+  listPageHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 16, backgroundColor: '#000', width: '100%' },
+  listOwnerProfile: { alignItems: 'flex-start', paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12 },
+  listOwnerBio: { color: '#888', fontSize: 13, textAlign: 'left', marginTop: 7, maxWidth: '90%' },
+  listOwnerRow: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 20, paddingBottom: 10 },
+  listOwnerAvatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#303030' },
+  listOwnerAvatarFallback: { alignItems: 'center', justifyContent: 'center' },
+  listOwnerInitial: { color: '#ddd', fontSize: 13, fontWeight: '600' },
+  listOwnerUsername: { color: '#aaa', fontSize: 13, fontWeight: '500', flexShrink: 1 },
   listPageBack: { color: '#fff', fontSize: 15, width: 44 },
   listPageTitle: { color: '#fff', fontSize: 18, fontWeight: 'bold', flex: 1, textAlign: 'center' },
   listPageDescription: { color: '#888', fontSize: 13, paddingHorizontal: 20, marginBottom: 6 },

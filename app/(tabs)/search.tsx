@@ -28,13 +28,14 @@ export default function Search() {
   const isPickMode = mode === 'pickAlbum';
 
   const [query, setQuery] = useState('');
+  const [searchActivated, setSearchActivated] = useState(false);
   const [results, setResults] = useState<any[]>([]);
   const [selected, setSelected] = useState<any>(null);
   const [menuVisible, setMenuVisible] = useState(false);
   const [recentSearches, setRecentSearches] = useState<any[]>([]);
   const [recentPeople, setRecentPeople] = useState<any[]>([]);
   const [tab, setTab] = useState<'music' | 'people'>('music');
-  const [musicType, setMusicType] = useState<'track' | 'album'>('track');
+  const [musicType, setMusicType] = useState<'track' | 'album' | null>(null);
   const [peopleResults, setPeopleResults] = useState<any[]>([]);
   const [followingIds, setFollowingIds] = useState<Set<string>>(new Set());
   const [lists, setLists] = useState<any[]>([]);
@@ -225,7 +226,7 @@ export default function Search() {
         {
           body: {
             query: text.trim(),
-            type: isPickMode ? 'album' : (requestedType || musicType),
+            type: isPickMode ? 'album' : (requestedType || musicType || 'track'),
           },
         }
       );
@@ -291,11 +292,13 @@ export default function Search() {
           return 0;
         };
 
-        const resultType = requestedType || musicType;
-        const combinedResults = resultType === 'album' ? albums : tracks;
-        combinedResults.sort(
-          (a, b) => getMatchScore(b) - getMatchScore(a)
-        );
+        const resultType = requestedType || musicType || 'track';
+const combinedResults: any[] =
+  resultType === 'album' ? [...albums] : [...tracks];
+
+combinedResults.sort(
+  (a: any, b: any) => getMatchScore(b) - getMatchScore(a)
+);
         setResults(combinedResults);
       }
     } catch (error) {
@@ -452,7 +455,7 @@ export default function Search() {
       if (tab === 'people' && !isPickMode) {
         searchPeople(text);
       } else {
-        searchSpotify(text);
+        searchSpotify(text, musicType || 'track');
       }
     }, 400);
   }
@@ -866,20 +869,16 @@ export default function Search() {
 
   return (
     <View style={[styles.container, { backgroundColor }]}>
-      {isPickMode ? (
+      {isPickMode && (
         <View style={styles.pickHeader}>
           <TouchableOpacity
             onPress={() => router.push('/(tabs)/profile')}
           >
             <Text style={styles.backBtn}>Back</Text>
           </TouchableOpacity>
-
           <Text style={styles.header}>Choose Album</Text>
         </View>
-      ) : (
-        <Text style={styles.header}>Search</Text>
       )}
-
       <View style={styles.inputRow}>
         <TextInput
           style={styles.input}
@@ -893,6 +892,12 @@ export default function Search() {
           placeholderTextColor="#667788"
           value={query}
           onChangeText={handleSearchInput}
+          onFocus={() => {
+            setSearchActivated(true);
+            setMusicType(null);
+            setResults([]);
+            setLoading(false);
+          }}
           autoFocus={isPickMode}
         />
 
@@ -919,14 +924,14 @@ export default function Search() {
         )}
       </View>
 
-      {loading && (
+      {(searchActivated || isPickMode) && loading && (
         <ActivityIndicator
           color="#00AC1C"
           style={{ marginBottom: 12 }}
         />
       )}
 
-      {!!searchError && (
+      {(searchActivated || isPickMode) && !!searchError && (
         <Text
           accessibilityRole="alert"
           style={styles.searchError}
@@ -935,7 +940,7 @@ export default function Search() {
         </Text>
       )}
 
-      {!!feedback && (
+      {(searchActivated || isPickMode) && !!feedback && (
         <Text
           accessibilityLiveRegion="polite"
           style={styles.feedback}
@@ -944,21 +949,48 @@ export default function Search() {
         </Text>
       )}
 
+      {searchActivated && !isPickMode && (
+        <View style={styles.tabs}>
+          <TouchableOpacity
+            style={[styles.tab, tab === 'music' && musicType !== 'album' && styles.tabActive]}
+            onPress={() => {
+              setTab('music');
+              setMusicType('track');
+              if (query.trim().length >= 2) searchSpotify(query, 'track');
+            }}
+          >
+            <Text style={[styles.tabText, tab === 'music' && musicType !== 'album' && styles.tabTextActive]}>
+              Songs
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.tab, tab === 'music' && musicType === 'album' && styles.tabActive]}
+            onPress={() => {
+              setTab('music');
+              setMusicType('album');
+              if (query.trim().length >= 2) searchSpotify(query, 'album');
+            }}
+          >
+            <Text style={[styles.tabText, tab === 'music' && musicType === 'album' && styles.tabTextActive]}>
+              Albums
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.tab, tab === 'people' && styles.tabActive]}
+            onPress={() => {
+              setTab('people');
+              if (query.trim().length >= 2) searchPeople(query);
+            }}
+          >
+            <Text style={[styles.tabText, tab === 'people' && styles.tabTextActive]}>
+              People
+            </Text>
+          </TouchableOpacity>
+        </View>
+      )}
       {tab === 'music' && !isPickMode && (
         <View style={styles.browseSection}>
-          <View style={styles.tabs}>
-            <TouchableOpacity style={[styles.tab, musicType === 'track' && styles.tabActive]} onPress={() => { setMusicType('track'); if (query.trim().length >= 2) searchSpotify(query, 'track'); }}>
-              <Text style={[styles.tabText, musicType === 'track' && styles.tabTextActive]}>Songs</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={[styles.tab, musicType === 'album' && styles.tabActive]} onPress={() => { setMusicType('album'); if (query.trim().length >= 2) searchSpotify(query, 'album'); }}>
-              <Text style={[styles.tabText, musicType === 'album' && styles.tabTextActive]}>Albums</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.peopleTab} onPress={() => { setTab('people'); if (query.trim().length >= 2) searchPeople(query); }}>
-              <Text style={styles.peopleTabText}>People</Text>
-            </TouchableOpacity>
-          </View>
-
-          {query.trim().length < 2 && (
+          {!searchActivated && query.trim().length < 2 && (
             <>
               <Text style={styles.browseHeading}>BROWSE BY</Text>
               {[
@@ -988,7 +1020,7 @@ export default function Search() {
         </View>
       )}
 
-      {tab === 'people' && !isPickMode ? (
+      {searchActivated && tab === 'people' && !isPickMode ? (
         <FlatList
           data={query.trim().length < 2 ? recentPeople : peopleResults}
           keyExtractor={(item) => item.id}
@@ -1092,7 +1124,7 @@ export default function Search() {
         />
       ) : (
         <>
-          {query.length < 2 &&
+          {searchActivated && query.length < 2 &&
             recentSearches.length > 0 &&
             !isPickMode && (
               <View style={{ flex: 1 }}>
@@ -1114,7 +1146,7 @@ export default function Search() {
               </View>
             )}
 
-          {query.length >= 2 && (
+          {(searchActivated || isPickMode) && query.length >= 2 && (
             <FlatList
               data={results}
               keyExtractor={(item) => item.id}
@@ -1339,8 +1371,6 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontWeight: '700',
   },
-  peopleTab: { paddingHorizontal: 12, justifyContent: 'center' },
-  peopleTabText: { color: '#99AABB', fontSize: 13 },
   browseSection: { width: '100%' },
   browseHeading: {
     color: '#99AABB',

@@ -3,10 +3,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
 import { Platform } from 'react-native';
 
-const SUPABASE_URL = 'https://jvxsfjxcydpdlvwrxmor.supabase.co';
 
-const SUPABASE_PUBLISHABLE_KEY =
-  'sb_publishable_tH6PoxGwVF9JyUvsMw0mUg_cFiFzeCm';
+const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL!;
+const SUPABASE_PUBLISHABLE_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY!;
 
 const webStorage = {
   getItem: async (key: string) => {

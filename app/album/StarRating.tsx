@@ -16,52 +16,87 @@ export default function StarRating({
   starGap = 8,
   starCount = 5,
 }: StarRatingProps) {
-  const starWidth = starSize + starGap;
+  const containerRef = useRef<View>(null);
+  const containerLeft = useRef(0);
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
 
   function ratingFromX(x: number) {
-    const raw = x / starWidth + 1;
-    const clamped = Math.max(0, Math.min(starCount, raw));
+    const cellWidth = starSize + starGap;
+    const totalWidth = starCount * starSize + (starCount - 1) * starGap;
+    const position = Math.max(0, Math.min(totalWidth, x));
 
-    return Math.round(clamped * 2) / 2;
+    if (position >= totalWidth) return starCount;
+
+    const index = Math.floor(position / cellWidth);
+    const inside = position - index * cellWidth;
+
+    const fraction = Math.min(1, inside / starSize);
+    const result = index + fraction;
+
+    return Math.max(0, Math.min(starCount, Math.round(result * 2) / 2));
   }
 
   const panResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
+      onStartShouldSetPanResponderCapture: () => true,
+      onMoveShouldSetPanResponderCapture: () => true,
+      onPanResponderTerminationRequest: () => false,
+
       onPanResponderGrant: (evt) => {
-        onChange(ratingFromX(evt.nativeEvent.locationX));
+        onChangeRef.current(ratingFromX(evt.nativeEvent.locationX));
+
+        containerRef.current?.measureInWindow((x) => {
+          containerLeft.current = x;
+        });
       },
-      onPanResponderMove: (evt) => {
-        onChange(ratingFromX(evt.nativeEvent.locationX));
+
+      onPanResponderMove: (_, gesture) => {
+        onChangeRef.current(ratingFromX(gesture.moveX - containerLeft.current));
       },
     })
   ).current;
 
   return (
     <View
+      ref={containerRef}
       style={styles.row}
       {...panResponder.panHandlers}
-      hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+      onLayout={() => {
+        containerRef.current?.measureInWindow((x) => {
+          containerLeft.current = x;
+        });
+      }}
     >
       {Array.from({ length: starCount }, (_, i) => {
-        const s = i + 1;
-        const filled = rating >= s;
-        const half = !filled && rating >= s - 0.5;
+        const value = i + 1;
+        const filled = rating >= value;
+        const half = !filled && rating >= value - 0.5;
+
         return (
           <View
-            key={s}
-            style={{ width: starSize, height: starSize, marginRight: s === starCount ? 0 : starGap }}
+            key={value}
+            style={{
+              width: starSize,
+              height: starSize,
+              marginRight: value === starCount ? 0 : starGap,
+            }}
           >
-            <Text style={[styles.star, { fontSize: starSize * 0.9 }]}>★</Text>
+            <Text selectable={false} style={[styles.star, { fontSize: starSize * 0.9 }]}>★</Text>
             {(filled || half) && (
               <View
                 style={[
                   StyleSheet.absoluteFillObject,
-                  { overflow: 'hidden', width: filled ? starSize : starSize / 2 },
+                  {
+                    overflow: 'hidden',
+                    width: filled ? starSize : starSize / 2,
+                    backgroundColor: 'transparent',
+                  },
                 ]}
               >
-                <Text style={[styles.starActive, { fontSize: starSize * 0.9 }]}>★</Text>
+                <Text selectable={false} style={[styles.starActive, { fontSize: starSize * 0.9 }]}>★</Text>
               </View>
             )}
           </View>
@@ -72,8 +107,7 @@ export default function StarRating({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'transparent' },
   star: { color: '#6B4C56', textAlign: 'center' },
   starActive: { color: '#FFC2D4', textAlign: 'center' },
 });
-

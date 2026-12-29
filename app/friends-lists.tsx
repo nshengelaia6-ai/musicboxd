@@ -153,46 +153,44 @@ export default function FriendsLists() {
   }
 
   function renderList(item: ListItem) {
-    const firstCover = item.items.find((entry: any) => entry?.cover)?.cover;
+    const covers = item.items.filter((entry: any) => entry?.cover);
+    const ownerName = item.profile?.username || 'Music lover';
+    const avatarUrl = item.profile?.avatar_url;
+
     return (
       <View key={item.id} style={styles.card}>
         <TouchableOpacity
           style={styles.cardMain}
           activeOpacity={0.8}
-          onPress={() => router.push({ pathname: '/lists', params: { userId: item.user_id } } as any)}
+          onPress={() => router.push({ pathname: '/lists', params: { userId: item.user_id, listId: String(item.id) } } as any)}
           accessibilityRole="button"
           accessibilityLabel={'Open ' + (item.name || 'friend list')}
         >
-          {firstCover ? <Image source={{ uri: firstCover }} style={styles.cover} /> : <View style={styles.cover} />}
-          <View style={styles.details}>
-            <Text style={styles.username}>@{item.profile?.username || 'Music lover'}</Text>
-            <Text style={styles.listName}>{item.name || 'Untitled list'}</Text>
-            {!!item.description && <Text style={styles.description} numberOfLines={2}>{item.description}</Text>}
-            <Text style={styles.meta}>{item.items.length} {item.items.length === 1 ? 'item' : 'items'}</Text>
+          <View style={styles.cardHeader}>
+            <Text style={styles.listName} numberOfLines={1}>{item.name || 'Untitled list'}</Text>
+            <View style={styles.owner}>
+              {avatarUrl ? (
+                <Image source={{ uri: avatarUrl }} style={styles.ownerAvatar} />
+              ) : (
+                <View style={[styles.ownerAvatar, styles.ownerAvatarFallback]}>
+                  <Text style={styles.ownerInitial}>{ownerName.charAt(0).toUpperCase()}</Text>
+                </View>
+              )}
+              <Text style={styles.username} numberOfLines={1}>{ownerName}</Text>
+            </View>
           </View>
+          {covers.length > 0 ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.coverRow}>
+              {covers.map((entry: any, index: number) => (
+                <Image key={`${item.id}-${entry.id || index}`} source={{ uri: entry.cover }} style={styles.itemCover} />
+              ))}
+            </ScrollView>
+          ) : null}
         </TouchableOpacity>
-        {item.isMine ? (
-          <View style={styles.likeButton}>
-            <Text style={styles.likeCount}>{item.likeCount} ♥</Text>
-          </View>
-        ) : (
-          <TouchableOpacity
-            style={styles.likeButton}
-            onPress={() => void toggleLike(item)}
-            disabled={likingIds.includes(item.id)}
-            accessibilityRole="button"
-            accessibilityLabel={item.likedByMe ? 'Unlike list' : 'Like list'}
-          >
-            <Text style={[styles.heart, item.likedByMe && { color: accentColor }]}>
-              {item.likedByMe ? '♥' : '♡'}
-            </Text>
-            <Text style={styles.likeCount}>{item.likeCount}</Text>
-          </TouchableOpacity>
-        )}
+
       </View>
     );
   }
-
   function renderSection(title: string, items: ListItem[]) {
     if (items.length === 0) return null;
     return (
@@ -238,12 +236,17 @@ const styles = StyleSheet.create({
   section: { marginBottom: 24 },
   sectionTitle: { color: '#fff', fontSize: 18, fontWeight: '800', marginBottom: 8 },
   sectionEmpty: { color: '#777', fontSize: 13, paddingVertical: 10 },
-  card: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#252525', paddingVertical: 12 },
-  cardMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  cover: { width: 68, height: 68, borderRadius: 6, backgroundColor: '#252525' },
-  details: { flex: 1 },
-  username: { color: '#aaa', fontSize: 12, marginBottom: 4 },
-  listName: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  card: { borderBottomWidth: 1, borderBottomColor: '#252525', paddingVertical: 12 },
+  cardMain: { flex: 1, minWidth: 0 },
+  cardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 10 },
+  listName: { color: '#fff', fontSize: 15, fontWeight: '700', flex: 1, minWidth: 0 },
+  owner: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '48%', flexShrink: 0 },
+  ownerAvatar: { width: 26, height: 26, borderRadius: 13, backgroundColor: '#303030' },
+  ownerAvatarFallback: { alignItems: 'center', justifyContent: 'center' },
+  ownerInitial: { color: '#ddd', fontSize: 11, fontWeight: '600' },
+  username: { color: '#aaa', fontSize: 11, maxWidth: 110 },
+  coverRow: { gap: 7, paddingRight: 4 },
+  itemCover: { width: 62, height: 62, borderRadius: 4, backgroundColor: '#252525' },
   description: { color: '#999', fontSize: 12, marginTop: 4 },
   meta: { color: '#777', fontSize: 11, marginTop: 5 },
   likeButton: { minWidth: 44, alignItems: 'center', justifyContent: 'center', paddingVertical: 8, paddingLeft: 8 },

@@ -1,5 +1,6 @@
 
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import StarRating from './StarRating';
 import MusicActionIcon from '@/components/MusicActionIcon';
 import { useAppTheme } from '@/context/ThemeContext';
 import { sendMusicToFriend, shareMusicItem } from '@/utils/sharing';
@@ -543,17 +544,25 @@ export default function AlbumPage() {
     } as any);
   }
 
-  async function openListPicker() {
+  function openListPicker() {
     setMenuVisible(false);
     setTrackMenuVisible(false);
-    try {
-      const lists = await loadUserMusicLists();
-      setUserLists(lists);
-      setShowLists(true);
-    } catch (error: any) {
-      console.error('Could not load music lists:', error);
-      Alert.alert('Could not load lists', error?.message || 'Please try again.');
-    }
+    if (!album) return;
+
+    const isTrack = !!selectedTrack;
+    router.push({
+      pathname: '/lists/add',
+      params: {
+        itemId: String(isTrack ? selectedTrack.id : album.id),
+        itemType: isTrack ? 'track' : 'album',
+        itemName: isTrack ? selectedTrack.name : album.name,
+        artistName: isTrack
+          ? (selectedTrack.artists?.map((a: any) => a.name).join(', ') || '')
+          : (album.artists?.map((a: any) => a.name).join(', ') || ''),
+        cover: album.images?.[0]?.url || '',
+        albumId: String(album.id),
+      },
+    } as any);
   }
 
   async function toggleAlbumCollection(kind: 'liked' | 'listened' | 'wantToListen') {
@@ -599,9 +608,44 @@ export default function AlbumPage() {
       }
     }
 
+    const activityType = kind === 'liked' ? 'liked' : kind === 'listened' ? 'listened' : 'wants_to_listen';
     if (next) {
-      await recordActivity(kind === 'liked' ? 'liked' : kind === 'listened' ? 'listened' : 'wants_to_listen', String(album.id), item);
+      await recordActivity(activityType, String(album.id), item);
+    } else if (kind !== 'listened') {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { error: removeActivityError } = await supabase.from('user_activity')
+          .delete()
+          .eq('user_id', user.id)
+          .eq('item_key', String(album.id))
+          .eq('activity_type', activityType);
+        if (removeActivityError) console.warn('Could not remove album activity:', removeActivityError);
+      }
     }
+  }
+
+  async function saveTrackRating(rating: number) {
+    setTrackRating(rating);
+    const raw = await AsyncStorage.getItem('listened');
+    const list = raw ? JSON.parse(raw) : [];
+    let item = list.find((entry: any) => String(entry.id) === String(selectedTrack.id) && entry.type === 'track');
+
+    if (!item) {
+      item = {
+        id: selectedTrack.id,
+        name: selectedTrack.name,
+        cover: album?.images?.[0]?.url,
+        type: 'track',
+        albumId: album?.id,
+        date: new Date().toISOString()
+      };
+      list.unshift(item);
+      setTrackListened(true);
+    }
+
+    item.rating = rating;
+    await AsyncStorage.setItem('listened', JSON.stringify(list));
+    await recordActivity('listened', String(selectedTrack.id), { ...item, review: '' });
   }
 
   return (
@@ -878,13 +922,13 @@ export default function AlbumPage() {
               style={styles.actionBtn}
               onPress={() => toggleAlbumCollection('listened')}
             >
-              <View
-                style={[
-                  styles.actionIcon,
-                  listened && { backgroundColor: accentColor },
-                ]}
-              >
-                <MusicActionIcon type="listened" color={listened ? "#FFFFFF" : "#D5DADF"} size={48} />
+              <View style={styles.actionIcon}>
+                <MusicActionIcon
+                  type="listened"
+                  color={listened ? "#FFFFFF" : "#D5DADF"}
+                  fillColor={listened ? accentColor : "transparent"}
+                  size={48}
+                />
               </View>
               <Text style={styles.actionText}>Listened</Text>
             </TouchableOpacity>
@@ -896,10 +940,10 @@ export default function AlbumPage() {
               <View
                 style={[
                   styles.actionIcon,
-                  liked && { backgroundColor: accentColor },
+
                 ]}
               >
-                <MusicActionIcon type="liked" color={liked ? "#FFFFFF" : "#D5DADF"} size={48} />
+                <MusicActionIcon type="liked" color={liked ? accentColor : "#D5DADF"} fillColor={liked ? accentColor : "transparent"} size={48} />
               </View>
               <Text style={styles.actionText}>Like</Text>
             </TouchableOpacity>
@@ -911,10 +955,10 @@ export default function AlbumPage() {
               <View
                 style={[
                   styles.actionIcon,
-                  wantToListen && { backgroundColor: accentColor },
+
                 ]}
               >
-                <MusicActionIcon type="want" color={wantToListen ? "#FFFFFF" : "#D5DADF"} size={48} />
+                <MusicActionIcon type="want" color={wantToListen ? accentColor : "#D5DADF"} fillColor={wantToListen ? accentColor : "transparent"} size={48} />
               </View>
               <Text style={styles.actionText}>Want to Listen</Text>
             </TouchableOpacity>
@@ -922,25 +966,12 @@ export default function AlbumPage() {
 
           <View style={styles.rateSection}>
             <Text style={styles.rateLabel}>Rate</Text>
-            <View style={styles.rateStarsRow}>
-              {[1, 2, 3, 4, 5].map(value => (
-                <TouchableOpacity key={value} onPress={async () => {
-                  setRating(value);
-                  const raw = await AsyncStorage.getItem('listened');
-                  const list = raw ? JSON.parse(raw) : [];
-                  let item = list.find((entry: any) => String(entry.id) === String(album.id) && (entry.type || 'album') === 'album');
-                  if (!item) {
-                    item = { id: album.id, name: album.name, cover: album.images?.[0]?.url, type: 'album', date: new Date().toISOString() };
-                    list.unshift(item);
-                    setListened(true);
-                  }
-                  item.rating = value;
-                  await AsyncStorage.setItem('listened', JSON.stringify(list));
-                }}>
-                  <Text style={[styles.rateStar, value <= rating && styles.rateStarActive]}>★</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
+            <StarRating
+              rating={trackRating}
+              onChange={saveTrackRating}
+              starSize={40}
+              starGap={7}
+            />
           </View>
 
           <TouchableOpacity
@@ -1088,15 +1119,15 @@ export default function AlbumPage() {
                 await AsyncStorage.setItem('listened', JSON.stringify(list));
               }}
             >
-              <View
-                style={[
-                  styles.actionIcon,
-                  trackListened && { backgroundColor: accentColor },
-                ]}
-              >
-                <MusicActionIcon type="listened" color={trackListened ? "#FFFFFF" : "#D5DADF"} size={48} />
+              <View style={styles.actionIcon}>
+                <MusicActionIcon
+                  type="listened"
+                  color={trackListened ? accentColor : "#D5DADF"}
+                  fillColor={trackListened ? accentColor : "transparent"}
+                  size={48}
+                />
               </View>
-              <Text style={styles.actionText}>Listened</Text>
+              <Text style={styles.actionText}>{trackListened ? "Listened" : "Listen"}</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -1133,10 +1164,10 @@ export default function AlbumPage() {
               <View
                 style={[
                   styles.actionIcon,
-                  trackLiked && { backgroundColor: accentColor },
+
                 ]}
               >
-                <MusicActionIcon type="liked" color={trackLiked ? "#FFFFFF" : "#D5DADF"} size={48} />
+                <MusicActionIcon type="liked" color={trackLiked ? accentColor : "#D5DADF"} fillColor={trackLiked ? accentColor : "transparent"} size={48} />
               </View>
               <Text style={styles.actionText}>Like</Text>
             </TouchableOpacity>
@@ -1174,10 +1205,10 @@ export default function AlbumPage() {
               <View
                 style={[
                   styles.actionIcon,
-                  trackWantToListen && { backgroundColor: accentColor },
+
                 ]}
               >
-                <MusicActionIcon type="want" color={trackWantToListen ? "#FFFFFF" : "#D5DADF"} size={48} />
+                <MusicActionIcon type="want" color={trackWantToListen ? accentColor : "#D5DADF"} fillColor={trackWantToListen ? accentColor : "transparent"} size={48} />
               </View>
               <Text style={styles.actionText}>Want to Listen</Text>
             </TouchableOpacity>
@@ -1185,25 +1216,12 @@ export default function AlbumPage() {
 
           <View style={styles.rateSection}>
             <Text style={styles.rateLabel}>Rate</Text>
-            <View style={styles.rateStarsRow}>
-              {[1, 2, 3, 4, 5].map(value => (
-                <TouchableOpacity key={value} onPress={async () => {
-                  setTrackRating(value);
-                  const raw = await AsyncStorage.getItem('listened');
-                  const list = raw ? JSON.parse(raw) : [];
-                  let item = list.find((entry: any) => String(entry.id) === String(selectedTrack.id) && entry.type === 'track');
-                  if (!item) {
-                    item = { id: selectedTrack.id, name: selectedTrack.name, cover: album?.images?.[0]?.url, type: 'track', albumId: album?.id, date: new Date().toISOString() };
-                    list.unshift(item);
-                    setTrackListened(true);
-                  }
-                  item.rating = value;
-                  await AsyncStorage.setItem('listened', JSON.stringify(list));
-                }}>
-                  <Text style={[styles.rateStar, value <= trackRating && styles.rateStarActive]}>★</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
+            <StarRating
+              rating={trackRating}
+              onChange={saveTrackRating}
+              starSize={40}
+              starGap={7}
+            />
           </View>
 
           <TouchableOpacity
