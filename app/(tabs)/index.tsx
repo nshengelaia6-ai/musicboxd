@@ -272,7 +272,7 @@ export default function Home() {
           if (user?.id && userId === user.id) {
             const allStorageKeys = await AsyncStorage.getAllKeys();
             for (const legacyPendingKey of allStorageKeys) {
-              const match = legacyPendingKey.match(/^monthly_fav_pending_(\\d{4}-(?:0[1-9]|1[0-2]))$/);
+              const match = legacyPendingKey.match(/^monthly_fav_pending_(\d{4}-(?:0[1-9]|1[0-2]))$/);
               if (!match) continue;
               const month = match[1];
               const scopedPendingKey = `monthly_fav_pending_${user.id}_${month}`;
@@ -302,7 +302,7 @@ export default function Home() {
               .filter((key) => key.startsWith(pendingPrefix));
             for (const pendingKey of pendingKeys) {
               const pendingMonth = pendingKey.slice(pendingPrefix.length);
-              if (!/^\\d{4}-(0[1-9]|1[0-2])$/.test(pendingMonth)) continue;
+              if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(pendingMonth)) continue;
               const pendingSlots = await readPendingMonthlyFavSlots(user.id, pendingMonth);
               const pendingStorageKey = `monthly_fav_${user.id}_${pendingMonth}`;
               const pendingRaw = await AsyncStorage.getItem(pendingStorageKey);
