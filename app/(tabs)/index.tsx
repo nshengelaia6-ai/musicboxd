@@ -109,7 +109,7 @@ export default function Home() {
   const [editingCommentOnly, setEditingCommentOnly] = useState(false);
   const [savingFavorite, setSavingFavorite] = useState(false);
   const [formError, setFormError] = useState('');
-  const [, setSessionVersion] = useState(0);
+  const [sessionVersion, setSessionVersion] = useState(0);
 
   // Re-load everything when the Spotify account changes (new login / switch).
   useEffect(() => {
@@ -275,6 +275,8 @@ export default function Home() {
               }
             }
 
+            if (!active) return;
+
             const { data: cloudFavorites, error: cloudError } = await supabase
               .from('monthly_favorites')
               .select('slot_index,track_id,track_name,artist_name,cover_url,spotify_url,comment,picked_at')
@@ -285,6 +287,7 @@ export default function Home() {
             if (cloudError) {
               console.log('Could not restore Monthly Favs from cloud:', cloudError);
             } else {
+              if (!active) return;
               const cloudSnapshot: any[] = [null, null, null];
               (cloudFavorites || []).forEach((item: any) => {
                 const slot = Number(item.slot_index);
@@ -363,7 +366,7 @@ export default function Home() {
       return () => {
         active = false;
       };
-    }, [loadPublicMonthlyFavs])
+    }, [loadPublicMonthlyFavs, displayName, sessionVersion])
   );
 
   useFocusEffect(
