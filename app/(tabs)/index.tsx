@@ -288,10 +288,31 @@ export default function Home() {
               const scopedPendingKey = `monthly_fav_pending_${user.id}_${month}`;
               const existingScopedPending = await AsyncStorage.getItem(scopedPendingKey);
               const legacyPending = await AsyncStorage.getItem(legacyPendingKey);
-              if (existingScopedPending === null && legacyPending !== null) {
-                await AsyncStorage.setItem(scopedPendingKey, legacyPending);
+              if (legacyPending !== null) {
+                try {
+                  const legacySlots = JSON.parse(legacyPending);
+                  if (!Array.isArray(legacySlots)) continue;
+                  const validLegacySlots = legacySlots
+                    .map(Number)
+                    .filter((slot: number) => Number.isInteger(slot) && slot >= 0 && slot <= 2);
+                  let existingSlots: number[] = [];
+                  if (existingScopedPending !== null) {
+                    const parsedExisting = JSON.parse(existingScopedPending);
+                    if (Array.isArray(parsedExisting)) {
+                      existingSlots = parsedExisting
+                        .map(Number)
+                        .filter((slot: number) => Number.isInteger(slot) && slot >= 0 && slot <= 2);
+                    }
+                  }
+                  const mergedSlots = [...new Set([...existingSlots, ...validLegacySlots])];
+                  if (mergedSlots.length) {
+                    await AsyncStorage.setItem(scopedPendingKey, JSON.stringify(mergedSlots));
+                  }
+                  await AsyncStorage.removeItem(legacyPendingKey);
+                } catch {
+                  // Keep malformed legacy markers untouched for manual recovery.
+                }
               }
-              await AsyncStorage.removeItem(legacyPendingKey);
 
               const legacyMonthKey = `monthly_fav_${month}`;
               const scopedMonthKey = `monthly_fav_${user.id}_${month}`;
@@ -316,16 +337,21 @@ export default function Home() {
               const pendingSlots = await readPendingMonthlyFavSlots(user.id, pendingMonth);
               const pendingStorageKey = `monthly_fav_${user.id}_${pendingMonth}`;
               const pendingRaw = await AsyncStorage.getItem(pendingStorageKey);
-              let pendingFavorites: any[] = [];
+              let pendingFavorites: any[];
               try {
-                const parsed = pendingRaw ? JSON.parse(pendingRaw) : [];
-                pendingFavorites = (Array.isArray(parsed) ? parsed : parsed ? [parsed] : []).slice(0, 3);
+                // A missing or malformed local snapshot is not proof that a
+                // pending slot was intentionally deleted. Preserve the marker
+                // rather than accidentally deleting valid cloud data.
+                if (pendingRaw === null) continue;
+                const parsed = JSON.parse(pendingRaw);
+                if (!Array.isArray(parsed) || parsed.length > 3) continue;
+                pendingFavorites = parsed;
               } catch {
-                pendingFavorites = [];
+                continue;
               }
 
               for (const slot of pendingSlots) {
-                const localFavorite = pendingFavorites[slot];
+                const localFavorite = pendingFavorites[slot] ?? null;
                 let syncError: any = null;
                 if (localFavorite) {
                   const { error } = await supabase
