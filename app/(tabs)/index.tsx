@@ -31,8 +31,11 @@ function getMonthlyFavPendingKey(userId: string) {
   return `monthly_fav_pending_${userId}_${getMonthKey()}`;
 }
 
-async function readPendingMonthlyFavSlots(userId: string): Promise<number[]> {
-  const raw = await AsyncStorage.getItem(getMonthlyFavPendingKey(userId));
+async function readPendingMonthlyFavSlots(
+  userId: string,
+  monthKey = getMonthKey()
+): Promise<number[]> {
+  const raw = await AsyncStorage.getItem(`monthly_fav_pending_${userId}_${monthKey}`);
   if (!raw) return [];
   try {
     const parsed = JSON.parse(raw);
@@ -44,18 +47,30 @@ async function readPendingMonthlyFavSlots(userId: string): Promise<number[]> {
   }
 }
 
-async function markMonthlyFavSlotPending(slot: number, userId: string) {
-  const slots = await readPendingMonthlyFavSlots(userId);
+async function markMonthlyFavSlotPending(
+  slot: number,
+  userId: string,
+  monthKey = getMonthKey()
+) {
+  const slots = await readPendingMonthlyFavSlots(userId, monthKey);
   if (!slots.includes(slot)) slots.push(slot);
-  await AsyncStorage.setItem(getMonthlyFavPendingKey(userId), JSON.stringify(slots));
+  await AsyncStorage.setItem(
+    `monthly_fav_pending_${userId}_${monthKey}`,
+    JSON.stringify(slots)
+  );
 }
 
-async function clearMonthlyFavSlotPending(slot: number, userId: string) {
-  const slots = (await readPendingMonthlyFavSlots(userId)).filter((item) => item !== slot);
+async function clearMonthlyFavSlotPending(
+  slot: number,
+  userId: string,
+  monthKey = getMonthKey()
+) {
+  const slots = (await readPendingMonthlyFavSlots(userId, monthKey)).filter((item) => item !== slot);
+  const key = `monthly_fav_pending_${userId}_${monthKey}`;
   if (slots.length) {
-    await AsyncStorage.setItem(getMonthlyFavPendingKey(userId), JSON.stringify(slots));
+    await AsyncStorage.setItem(key, JSON.stringify(slots));
   } else {
-    await AsyncStorage.removeItem(getMonthlyFavPendingKey(userId));
+    await AsyncStorage.removeItem(key);
   }
 }
 
@@ -242,45 +257,73 @@ export default function Home() {
 
           let favorites = localFavorites;
 
-          // Retry offline/local changes before treating the cloud snapshot as
-          // authoritative. Pending slot markers are account-scoped.
-          if (user?.id) {
-            const pendingSlots = await readPendingMonthlyFavSlots(user.id);
-            for (const slot of pendingSlots) {
-              const localFavorite = localFavorites[slot];
-              let syncError: any = null;
+          // Safely migrate the old unscoped key only when the cached account
+          // owner matches the authenticated account. Never import another
+          // account's legacy favorites.
+          if (user?.id && userId === user.id && rawFavorite === null) {
+            const legacyKey = `monthly_fav_${getMonthKey()}`;
+            const legacyRaw = await AsyncStorage.getItem(legacyKey);
+            if (legacyRaw) {
+              await AsyncStorage.setItem(storageKey, legacyRaw);
+              await AsyncStorage.removeItem(legacyKey);
+            }
+          }
 
-              if (localFavorite) {
-                const { error } = await supabase
-                  .from('monthly_favorites')
-                  .upsert({
-                    user_id: user.id,
-                    username: displayName || user.user_metadata?.username || 'Music lover',
-                    month_key: getMonthKey(),
-                    slot_index: slot,
-                    track_id: localFavorite.id,
-                    track_name: localFavorite.name,
-                    artist_name: localFavorite.artist || '',
-                    cover_url: localFavorite.cover || '',
-                    spotify_url: localFavorite.spotifyUrl || '',
-                    comment: localFavorite.comment || '',
-                    picked_at: localFavorite.pickedAt || new Date().toISOString(),
-                  }, { onConflict: 'user_id,month_key,slot_index' });
-                syncError = error;
-              } else {
-                const { error } = await supabase
-                  .from('monthly_favorites')
-                  .delete()
-                  .eq('user_id', user.id)
-                  .eq('month_key', getMonthKey())
-                  .eq('slot_index', slot);
-                syncError = error;
+          // Retry every pending month for this account. A pending deletion from
+          // a previous month must not be stranded when the calendar changes.
+          if (user?.id) {
+            const pendingPrefix = `monthly_fav_pending_${user.id}_`;
+            const pendingKeys = (await AsyncStorage.getAllKeys())
+              .filter((key) => key.startsWith(pendingPrefix));
+            for (const pendingKey of pendingKeys) {
+              const pendingMonth = pendingKey.slice(pendingPrefix.length);
+              if (!/^\\d{4}-(0[1-9]|1[0-2])$/.test(pendingMonth)) continue;
+              const pendingSlots = await readPendingMonthlyFavSlots(user.id, pendingMonth);
+              const pendingStorageKey = `monthly_fav_${user.id}_${pendingMonth}`;
+              const pendingRaw = await AsyncStorage.getItem(pendingStorageKey);
+              let pendingFavorites: any[] = [];
+              try {
+                const parsed = pendingRaw ? JSON.parse(pendingRaw) : [];
+                pendingFavorites = (Array.isArray(parsed) ? parsed : parsed ? [parsed] : []).slice(0, 3);
+              } catch {
+                pendingFavorites = [];
               }
 
-              if (!syncError) {
-                await clearMonthlyFavSlotPending(slot, user.id);
-              } else {
-                console.log('Monthly Favs pending sync will retry:', syncError);
+              for (const slot of pendingSlots) {
+                const localFavorite = pendingFavorites[slot];
+                let syncError: any = null;
+                if (localFavorite) {
+                  const { error } = await supabase
+                    .from('monthly_favorites')
+                    .upsert({
+                      user_id: user.id,
+                      username: displayName || user.user_metadata?.username || 'Music lover',
+                      month_key: pendingMonth,
+                      slot_index: slot,
+                      track_id: localFavorite.id,
+                      track_name: localFavorite.name,
+                      artist_name: localFavorite.artist || '',
+                      cover_url: localFavorite.cover || '',
+                      spotify_url: localFavorite.spotifyUrl || '',
+                      comment: localFavorite.comment || '',
+                      picked_at: localFavorite.pickedAt || new Date().toISOString(),
+                    }, { onConflict: 'user_id,month_key,slot_index' });
+                  syncError = error;
+                } else {
+                  const { error } = await supabase
+                    .from('monthly_favorites')
+                    .delete()
+                    .eq('user_id', user.id)
+                    .eq('month_key', pendingMonth)
+                    .eq('slot_index', slot);
+                  syncError = error;
+                }
+
+                if (!syncError) {
+                  await clearMonthlyFavSlotPending(slot, user.id, pendingMonth);
+                } else {
+                  console.log('Monthly Favs pending sync will retry:', syncError);
+                }
               }
             }
 
@@ -317,10 +360,7 @@ export default function Home() {
                 cloudSnapshot[slot] = localFavorites[slot] ?? null;
               });
               favorites = cloudSnapshot;
-              await AsyncStorage.setItem(
-                storageKey,
-                JSON.stringify(favorites)
-              );
+              await AsyncStorage.setItem(storageKey, JSON.stringify(favorites));
             }
           }
 
