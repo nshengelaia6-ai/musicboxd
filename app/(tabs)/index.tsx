@@ -291,24 +291,25 @@ export default function Home() {
               if (legacyPending !== null) {
                 try {
                   const legacySlots = JSON.parse(legacyPending);
-                  if (!Array.isArray(legacySlots)) continue;
-                  const validLegacySlots = legacySlots
-                    .map(Number)
-                    .filter((slot: number) => Number.isInteger(slot) && slot >= 0 && slot <= 2);
-                  let existingSlots: number[] = [];
-                  if (existingScopedPending !== null) {
-                    const parsedExisting = JSON.parse(existingScopedPending);
-                    if (Array.isArray(parsedExisting)) {
-                      existingSlots = parsedExisting
-                        .map(Number)
-                        .filter((slot: number) => Number.isInteger(slot) && slot >= 0 && slot <= 2);
+                  if (Array.isArray(legacySlots)) {
+                    const validLegacySlots = legacySlots
+                      .map(Number)
+                      .filter((slot: number) => Number.isInteger(slot) && slot >= 0 && slot <= 2);
+                    let existingSlots: number[] = [];
+                    if (existingScopedPending !== null) {
+                      const parsedExisting = JSON.parse(existingScopedPending);
+                      if (Array.isArray(parsedExisting)) {
+                        existingSlots = parsedExisting
+                          .map(Number)
+                          .filter((slot: number) => Number.isInteger(slot) && slot >= 0 && slot <= 2);
+                      }
                     }
+                    const mergedSlots = [...new Set([...existingSlots, ...validLegacySlots])];
+                    if (mergedSlots.length) {
+                      await AsyncStorage.setItem(scopedPendingKey, JSON.stringify(mergedSlots));
+                    }
+                    await AsyncStorage.removeItem(legacyPendingKey);
                   }
-                  const mergedSlots = [...new Set([...existingSlots, ...validLegacySlots])];
-                  if (mergedSlots.length) {
-                    await AsyncStorage.setItem(scopedPendingKey, JSON.stringify(mergedSlots));
-                  }
-                  await AsyncStorage.removeItem(legacyPendingKey);
                 } catch {
                   // Keep malformed legacy markers untouched for manual recovery.
                 }
