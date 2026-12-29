@@ -6,6 +6,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
   Image,
   Modal,
@@ -100,15 +101,32 @@ export default function Home() {
         return;
       }
 
-      const { data: friendships, error: friendshipsError } = await supabase
-        .from('friendships')
-        .select('friend_id')
-        .eq('user_id', userId);
+      const [
+        { data: outgoingRows, error: outgoingError },
+        { data: incomingRows, error: incomingError },
+      ] = await Promise.all([
+        supabase
+          .from('friendships')
+          .select('friend_id')
+          .eq('user_id', userId),
+        supabase
+          .from('friendships')
+          .select('user_id')
+          .eq('friend_id', userId),
+      ]);
 
-      if (friendshipsError) throw friendshipsError;
+      if (outgoingError) throw outgoingError;
+      if (incomingError) throw incomingError;
 
+      const incomingIds = new Set(
+        (incomingRows || []).map((row: any) => row.user_id).filter(Boolean)
+      );
       const friendIds = [
-        ...new Set((friendships || []).map((row: any) => row.friend_id).filter(Boolean)),
+        ...new Set(
+          (outgoingRows || [])
+            .map((row: any) => row.friend_id)
+            .filter((id: string) => id && incomingIds.has(id))
+        ),
       ];
 
       if (friendIds.length === 0) {
@@ -595,7 +613,9 @@ export default function Home() {
       cover: selectedTrack.album?.images?.[0]?.url || '',
       spotifyUrl: selectedTrack.external_urls?.spotify || '',
       comment: comment.trim(),
-      pickedAt: new Date().toISOString(),
+      pickedAt: editingCommentOnly
+        ? monthlyFavs[activeFavIndex]?.pickedAt || new Date().toISOString()
+        : new Date().toISOString(),
     };
 
     setSavingFavorite(true);
@@ -701,6 +721,26 @@ export default function Home() {
 
   async function removeFavorite() {
     try {
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser();
+
+      if (userError) throw userError;
+
+      // Delete the published row first. Keep the local favorite visible if
+      // the server rejects the delete so the UI cannot silently diverge.
+      if (user) {
+        const { error: deleteError } = await supabase
+          .from('monthly_favorites')
+          .delete()
+          .eq('user_id', user.id)
+          .eq('month_key', getMonthKey())
+          .eq('slot_index', activeFavIndex);
+
+        if (deleteError) throw deleteError;
+      }
+
       const updatedFavorites = [...monthlyFavs];
       updatedFavorites[activeFavIndex] = null;
 
@@ -712,26 +752,15 @@ export default function Home() {
       setMonthlyFavs(updatedFavorites);
       setDetailVisible(false);
 
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
       if (user) {
-        const { error } = await supabase
-          .from('monthly_favorites')
-          .delete()
-          .eq('user_id', user.id)
-          .eq('month_key', getMonthKey())
-          .eq('slot_index', activeFavIndex);
-
-        if (error) {
-          console.log('Could not delete public favorite:', error);
-        } else {
-          await loadPublicMonthlyFavs(user.id);
-        }
+        await loadPublicMonthlyFavs(user.id);
       }
     } catch (error) {
-      console.log('Failed to remove favorite', error);
+      console.log('Failed to remove favorite:', error);
+      Alert.alert(
+        'Could not remove favorite',
+        'Your favorite was not changed. Please try again.'
+      );
     }
   }
 

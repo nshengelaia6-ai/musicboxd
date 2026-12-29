@@ -4,6 +4,7 @@ import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Image,
   Pressable,
   ScrollView,
@@ -39,17 +40,31 @@ export default function MonthlyFavsArchiveScreen() {
         return;
       }
 
-      const { data, error: queryError } = await supabase
-        .from('monthly_favorites')
-        .select('id,month_key,slot_index,track_id,track_name,artist_name,cover_url,comment,picked_at')
-        .eq('user_id', user.id)
-        .order('month_key', { ascending: false })
-        .order('slot_index', { ascending: true });
+      // Fetch in pages so older months are not silently omitted by the
+      // PostgREST maximum-rows setting.
+      const pageSize = 1000;
+      let offset = 0;
+      let data: any[] = [];
 
-      if (queryError) throw queryError;
+      while (true) {
+        const { data: page, error: queryError } = await supabase
+          .from('monthly_favorites')
+          .select('id,month_key,slot_index,track_id,track_name,artist_name,cover_url,comment,picked_at')
+          .eq('user_id', user.id)
+          .order('month_key', { ascending: false })
+          .order('slot_index', { ascending: true })
+          .range(offset, offset + pageSize - 1);
+
+        if (queryError) throw queryError;
+
+        const rows = page || [];
+        data = data.concat(rows);
+        if (rows.length < pageSize) break;
+        offset += pageSize;
+      }
 
       const grouped = new Map<string, any[]>();
-      (data || []).forEach((item: any) => {
+      data.forEach((item: any) => {
         const key = item.month_key;
         if (!key) return;
         if (!grouped.has(key)) grouped.set(key, []);
@@ -82,13 +97,23 @@ export default function MonthlyFavsArchiveScreen() {
       if (searchError) throw searchError;
       const track = (data?.tracks?.items ?? []).find((result: any) => result.id === item.track_id);
       const albumId = track?.album?.id;
-      if (!albumId) return;
+      if (!albumId) {
+        Alert.alert(
+          'Track unavailable',
+          'This track could not be found on Spotify right now.'
+        );
+        return;
+      }
       router.push({
         pathname: '/album/[id]',
         params: { id: albumId, highlightTrackId: item.track_id },
       } as any);
     } catch (openError) {
       console.log('Could not open archived favorite:', openError);
+      Alert.alert(
+        'Could not open track',
+        'Please try again in a moment.'
+      );
     }
   }
 

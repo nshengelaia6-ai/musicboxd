@@ -4,6 +4,7 @@ import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Image,
   Pressable,
   ScrollView,
@@ -52,15 +53,32 @@ export default function FriendsMonthlyFavsScreen() {
         return;
       }
 
-      const { data: friendships, error: friendshipsError } = await supabase
-        .from('friendships')
-        .select('friend_id')
-        .eq('user_id', user.id);
+      const [
+        { data: outgoingRows, error: outgoingError },
+        { data: incomingRows, error: incomingError },
+      ] = await Promise.all([
+        supabase
+          .from('friendships')
+          .select('friend_id')
+          .eq('user_id', user.id),
+        supabase
+          .from('friendships')
+          .select('user_id')
+          .eq('friend_id', user.id),
+      ]);
 
-      if (friendshipsError) throw friendshipsError;
+      if (outgoingError) throw outgoingError;
+      if (incomingError) throw incomingError;
 
+      const incomingIds = new Set(
+        (incomingRows || []).map((row: any) => row.user_id).filter(Boolean)
+      );
       const friendIds = [
-        ...new Set((friendships || []).map((row: any) => row.friend_id).filter(Boolean)),
+        ...new Set(
+          (outgoingRows || [])
+            .map((row: any) => row.friend_id)
+            .filter((id: string) => id && incomingIds.has(id))
+        ),
       ];
 
       if (friendIds.length === 0) {
@@ -135,7 +153,10 @@ export default function FriendsMonthlyFavsScreen() {
       const albumId = track?.album?.id;
 
       if (!albumId) {
-        console.log('Could not find the track album');
+        Alert.alert(
+          'Track unavailable',
+          'This track could not be found on Spotify right now.'
+        );
         return;
       }
 
@@ -148,6 +169,10 @@ export default function FriendsMonthlyFavsScreen() {
       } as any);
     } catch (openError) {
       console.log('Could not open monthly favorite:', openError);
+      Alert.alert(
+        'Could not open track',
+        'Please try again in a moment.'
+      );
     }
   }
 
