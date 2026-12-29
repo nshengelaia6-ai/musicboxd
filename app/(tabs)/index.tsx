@@ -1,6 +1,5 @@
 import { useAppTheme } from '@/context/ThemeContext';
 import { supabase } from '@/utils/supabase';
-import { subscribeToSpotifySession } from '@/utils/spotify';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -111,13 +110,15 @@ export default function Home() {
   const [formError, setFormError] = useState('');
   const [sessionVersion, setSessionVersion] = useState(0);
 
-  // Re-load everything when the Spotify account changes (new login / switch).
+  // Re-load Monthly Favs whenever the authenticated Supabase account changes.
   useEffect(() => {
-    const unsubscribe = subscribeToSpotifySession(() => {
-      setSessionVersion((v) => v + 1);
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') {
+        setSessionVersion((version) => version + 1);
+      }
     });
     return () => {
-      unsubscribe();
+      data.subscription.unsubscribe();
     };
   }, []);
 
@@ -208,6 +209,8 @@ export default function Home() {
   // Load own favorites, profile and authenticated user
   useFocusEffect(
     useCallback(() => {
+      // This value intentionally recreates the focus callback after an auth change.
+      void sessionVersion;
       let active = true;
 
       async function loadData() {
