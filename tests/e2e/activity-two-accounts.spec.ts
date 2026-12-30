@@ -56,14 +56,14 @@ async function isFollowing(page: Page, username: string) {
 async function expectIncoming(page: Page, username: string) {
   await page.goto('/activity');
   await page.getByText('Incoming', { exact: true }).click();
-  const escapedUsername = username.replaceAll('.', '\\\\.');
+  const escapedUsername = username.replaceAll('.', '\\.');
   await expect(
     page.getByRole('button', { name: new RegExp("Open .*" + escapedUsername + ".*'s profile", 'i') })
   ).toBeVisible({ timeout: 20000 });
 }
 
 async function expectIncomingAfterFollow(page: Page, username: string) {
-  const escapedUsername = username.replaceAll('.', '\\\\.');
+  const escapedUsername = username.replaceAll('.', '\\.');
   const incomingUser = page.getByRole('button', {
     name: new RegExp("Open .*" + escapedUsername + ".*'s profile", 'i'),
   });
