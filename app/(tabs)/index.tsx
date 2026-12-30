@@ -1410,6 +1410,7 @@ export default function Home() {
               searchResults.map((track) => (
                 <TouchableOpacity
                   key={track.id}
+                  testID="monthly-fav-search-result"
                   style={styles.searchResult}
                   onPress={() => {
                     setSelectedTrack(track);
