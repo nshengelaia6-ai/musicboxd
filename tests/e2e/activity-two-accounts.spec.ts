@@ -1,15 +1,22 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 
-const accountA = {
-  username: process.env.E2E_ACCOUNT_A_USERNAME || 'nini.archive',
-  email: process.env.E2E_ACCOUNT_A_EMAIL,
-  password: process.env.E2E_ACCOUNT_A_PASSWORD,
-};
-const accountB = {
-  username: process.env.E2E_ACCOUNT_B_USERNAME || 'lizzy.mp3',
-  email: process.env.E2E_ACCOUNT_B_EMAIL,
-  password: process.env.E2E_ACCOUNT_B_PASSWORD,
-};
+const accounts = [
+  {
+    username: process.env.E2E_ACCOUNT_A_USERNAME || 'nini.archive',
+    email: process.env.E2E_ACCOUNT_A_EMAIL,
+    password: process.env.E2E_ACCOUNT_A_PASSWORD,
+  },
+  {
+    username: process.env.E2E_ACCOUNT_B_USERNAME || 'lizzy.mp3',
+    email: process.env.E2E_ACCOUNT_B_EMAIL,
+    password: process.env.E2E_ACCOUNT_B_PASSWORD,
+  },
+  {
+    username: process.env.E2E_ACCOUNT_C_USERNAME || 'ani.wav',
+    email: process.env.E2E_ACCOUNT_C_EMAIL,
+    password: process.env.E2E_ACCOUNT_C_PASSWORD,
+  },
+];
 
 async function signIn(browser: Browser, email: string, password: string) {
   const context = await browser.newContext();
@@ -24,9 +31,10 @@ async function signIn(browser: Browser, email: string, password: string) {
 
 async function setFollowing(page: Page, username: string, shouldFollow: boolean) {
   await page.goto('/find-people');
+  const cleanUsername = username.replace(/^@/, '');
   const search = page.getByLabel('Search usernames');
-  await search.fill(username.replace(/^@/, ''));
-  await expect(page.getByText(username.replace(/^@/, ''), { exact: true })).toBeVisible({ timeout: 15000 });
+  await search.fill(cleanUsername);
+  await expect(page.getByText(cleanUsername, { exact: true })).toBeVisible({ timeout: 15000 });
 
   const button = page.getByRole('button', { name: /^(Follow|Following)$/ }).last();
   const currentlyFollowing = (await button.innerText()).trim() === 'Following';
@@ -36,63 +44,91 @@ async function setFollowing(page: Page, username: string, shouldFollow: boolean)
   }
 }
 
+async function isFollowing(page: Page, username: string) {
+  await page.goto('/find-people');
+  const cleanUsername = username.replace(/^@/, '');
+  await page.getByLabel('Search usernames').fill(cleanUsername);
+  await expect(page.getByText(cleanUsername, { exact: true })).toBeVisible({ timeout: 15000 });
+  const button = page.getByRole('button', { name: /^(Follow|Following)$/ }).last();
+  return (await button.innerText()).trim() === 'Following';
+}
+
 async function expectIncoming(page: Page, username: string) {
   await page.goto('/activity');
   await page.getByText('Incoming', { exact: true }).click();
+  const escapedUsername = username.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   await expect(
-    page.getByRole('button', { name: new RegExp(`Open .*${username.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}.*'s profile`, 'i') })
+    page.getByRole('button', { name: new RegExp(`Open .*${escapedUsername}.*'s profile`, 'i') })
   ).toBeVisible({ timeout: 20000 });
 }
 
-test.describe('Activity - two real test accounts', () => {
-  test('follows appear in Incoming Activity and update live', async ({ browser }) => {
+test.describe('Activity - three existing test accounts', () => {
+  test('all account pairs follow each other and appear in Activity', async ({ browser }) => {
     test.skip(
-      !accountA.email || !accountA.password || !accountB.email || !accountB.password,
-      'Set E2E_ACCOUNT_A_EMAIL/PASSWORD and E2E_ACCOUNT_B_EMAIL/PASSWORD in .env.test.'
+      accounts.some((account) => !account.email || !account.password),
+      'Set E2E_ACCOUNT_A/B/C_EMAIL and E2E_ACCOUNT_A/B/C_PASSWORD in .env.test.'
     );
 
-    test.setTimeout(120000);
-    const a = await signIn(browser, accountA.email!, accountA.password!);
-    const b = await signIn(browser, accountB.email!, accountB.password!);
-
-    // Save and restore the original relationships so the test is repeatable.
-    await a.page.goto('/find-people');
-    await a.page.getByLabel('Search usernames').fill(accountB.username.replace(/^@/, ''));
-    await expect(a.page.getByText(accountB.username.replace(/^@/, ''), { exact: true })).toBeVisible();
-    const aToBWasFollowing = (await a.page.getByRole('button', { name: /^(Follow|Following)$/ }).last().innerText()).trim() === 'Following';
-
-    await b.page.goto('/find-people');
-    await b.page.getByLabel('Search usernames').fill(accountA.username.replace(/^@/, ''));
-    await expect(b.page.getByText(accountA.username.replace(/^@/, ''), { exact: true })).toBeVisible();
-    const bToAWasFollowing = (await b.page.getByRole('button', { name: /^(Follow|Following)$/ }).last().innerText()).trim() === 'Following';
+    test.setTimeout(240000);
+    const sessions = [];
+    const originalFollows = new Map<string, boolean>();
 
     try {
-      // Start listening before the new follow is created to verify Realtime refresh.
-      await b.page.goto('/activity');
-      await b.page.getByText('Incoming', { exact: true }).click();
+      for (const account of accounts) {
+        sessions.push(await signIn(browser, account.email!, account.password!));
+      }
 
-      await setFollowing(a.page, accountB.username, false);
-      await setFollowing(b.page, accountA.username, false);
-      await setFollowing(a.page, accountB.username, true);
+      // Snapshot every directed relationship so the test can restore the original state.
+      for (let i = 0; i < accounts.length; i += 1) {
+        for (let j = 0; j < accounts.length; j += 1) {
+          if (i === j) continue;
+          const key = `${i}->${j}`;
+          originalFollows.set(key, await isFollowing(sessions[i].page, accounts[j].username));
+        }
+      }
 
-      await expect(
-        b.page.getByRole('button', {
-          name: new RegExp(`Open .*${accountA.username.replace(/^@/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}.*'s profile`, 'i'),
-        })
-      ).toBeVisible({ timeout: 20000 });
+      // Exercise each unique pair in both directions, then verify Incoming and Friends.
+      for (let i = 0; i < accounts.length; i += 1) {
+        for (let j = i + 1; j < accounts.length; j += 1) {
+          const sender = sessions[i].page;
+          const receiver = sessions[j].page;
+          const senderName = accounts[i].username.replace(/^@/, '');
+          const receiverName = accounts[j].username.replace(/^@/, '');
 
-      await setFollowing(b.page, accountA.username, true);
-      await expectIncoming(a.page, accountB.username.replace(/^@/, ''));
+          await setFollowing(sender, receiverName, false);
+          await setFollowing(receiver, senderName, false);
 
-      // Both users now follow one another; Friends and Incoming tabs must remain loadable.
-      await a.page.goto('/activity');
-      await a.page.getByText('Friends', { exact: true }).click();
-      await expect(a.page.getByText('Could not load activity. Please try again.')).toHaveCount(0);
+          // Open Incoming before creating the follow to check the live update.
+          await receiver.goto('/activity');
+          await receiver.getByText('Incoming', { exact: true }).click();
+          await setFollowing(sender, receiverName, true);
+
+          const escapedSender = senderName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          await expect(
+            receiver.getByRole('button', {
+              name: new RegExp(`Open .*${escapedSender}.*'s profile`, 'i'),
+            })
+          ).toBeVisible({ timeout: 20000 });
+
+          await setFollowing(receiver, senderName, true);
+          await expectIncoming(sender, receiverName);
+
+          await sender.goto('/activity');
+          await sender.getByText('Friends', { exact: true }).click();
+          await expect(sender.getByText('Could not load activity. Please try again.')).toHaveCount(0);
+        }
+      }
     } finally {
-      await setFollowing(a.page, accountB.username, aToBWasFollowing).catch(() => {});
-      await setFollowing(b.page, accountA.username, bToAWasFollowing).catch(() => {});
-      await a.context.close();
-      await b.context.close();
+      // Restore every relationship even if an assertion fails.
+      for (let i = 0; i < accounts.length; i += 1) {
+        for (let j = 0; j < accounts.length; j += 1) {
+          if (i === j) continue;
+          const original = originalFollows.get(`${i}->${j}`);
+          if (original === undefined || !sessions[i]) continue;
+          await setFollowing(sessions[i].page, accounts[j].username, original).catch(() => {});
+        }
+      }
+      await Promise.all(sessions.map((session) => session.context.close()));
     }
   });
 });
