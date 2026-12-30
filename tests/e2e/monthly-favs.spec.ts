@@ -40,7 +40,8 @@ async function addTrack(page: Page, query: string, note: string) {
   const search = page.getByPlaceholder('Search songs...');
   await search.fill(query);
   await page.getByText(query, { exact: true }).first().waitFor({ state: 'visible', timeout: 20000 });
-  await page.getByText(query, { exact: true }).first().click();
+  // Click the result row itself; clicking its text can hit the overlapping search input in RN Web.
+  await page.getByText(query, { exact: true }).first().locator('xpath=../..').dispatchEvent('click');
 
   await page.getByPlaceholder('Add a note about this song...').fill(note);
   await page.getByRole('button', { name: 'Save Favorite' }).click();
@@ -92,7 +93,7 @@ test.describe('Monthly Favs - account isolation and lifecycle', () => {
         state: 'visible',
         timeout: 20000,
       });
-      await accountA.page.getByText(replacementTrack, { exact: true }).first().click();
+      await accountA.page.getByText(replacementTrack, { exact: true }).first().locator('xpath=../..').dispatchEvent('click');
       await accountA.page.getByPlaceholder('Add a note about this song...').fill(updatedNote);
       await accountA.page.getByRole('button', { name: 'Save Favorite' }).click();
       await expect(accountA.page.getByText(replacementTrack, { exact: true }).first()).toBeVisible();
