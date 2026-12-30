@@ -43,11 +43,11 @@ async function signIn(browser: Browser, email: string, password: string) {
  */
 async function removeTestFavoriteIfPresent(page: Page) {
   await page.goto('/');
-  const testNote = page.getByText(
-    (value) => testNotes.includes(value),
-  ).first();
+  const hasTestNote = await Promise.all(
+    testNotes.map((note) => page.getByText(note, { exact: true }).count())
+  );
 
-  if (await testNote.count() === 0) {
+  if (hasTestNote.every((count) => count === 0)) {
     return;
   }
 
