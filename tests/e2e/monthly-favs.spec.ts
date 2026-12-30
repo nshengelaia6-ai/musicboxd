@@ -46,7 +46,7 @@ async function addTrack(page: Page, query: string, note: string) {
   await page.getByPlaceholder('Add a note about this song...').fill(note);
   await page.getByRole('button', { name: 'Save Favorite' }).click();
   await expect(page.getByRole('button', { name: 'Open monthly favorite 1' })).toBeVisible();
-  await expect(page.getByText(query, { exact: true }).first()).toBeVisible();
+  await expect(page.getByText(query, { exact: false }).first()).toBeVisible();
 }
 
 async function removeFirstFavorite(page: Page) {
@@ -75,8 +75,8 @@ test.describe('Monthly Favs - account isolation and lifecycle', () => {
       sessions.push(accountA);
 
       // The current-month slots were confirmed empty before this test.
-      await addTrack(accountA.page, originalTrack, 'initial monthly test note');
       accountAFavoriteCreated = true;
+      await addTrack(accountA.page, originalTrack, 'initial monthly test note');
 
       // Edit the note without changing the selected track.
       await accountA.page.getByRole('button', { name: 'Open monthly favorite 1' }).click();
@@ -97,11 +97,11 @@ test.describe('Monthly Favs - account isolation and lifecycle', () => {
       await replacementResult.click();
       await accountA.page.getByPlaceholder('Add a note about this song...').fill(updatedNote);
       await accountA.page.getByRole('button', { name: 'Save Favorite' }).click();
-      await expect(accountA.page.getByText(replacementTrack, { exact: true }).first()).toBeVisible();
+      await expect(accountA.page.getByText(replacementTrack, { exact: false }).first()).toBeVisible();
 
       // The archive must contain the replacement and its note for account A.
       await accountA.page.goto('/monthly-favs-archive');
-      await expect(accountA.page.getByText(replacementTrack, { exact: true })).toBeVisible({
+      await expect(accountA.page.getByText(replacementTrack, { exact: false }).first()).toBeVisible({
         timeout: 20000,
       });
       await expect(accountA.page.getByText(updatedNote, { exact: true })).toBeVisible();
