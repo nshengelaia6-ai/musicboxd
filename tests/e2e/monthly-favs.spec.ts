@@ -138,13 +138,16 @@ test.describe('Monthly Favs - account isolation and lifecycle', () => {
       await removeTestFavoriteIfPresent(accountA.page);
       accountAFavoriteCreated = false;
     } finally {
-      if (accountAFavoriteCreated && sessions[0]) {
-        // Do not hide cleanup failures; they must be visible in the test report.
-        await removeTestFavoriteIfPresent(sessions[0].page);
+      try {
+        if (accountAFavoriteCreated && sessions[0]) {
+          // Do not hide cleanup failures; they must be visible in the test report.
+          await removeTestFavoriteIfPresent(sessions[0].page);
+        }
+      } finally {
+        await Promise.all(
+          sessions.map((session) => session.context.close().catch(() => {}))
+        );
       }
-      await Promise.all(
-        sessions.map((session) => session.context.close().catch(() => {}))
-      );
     }
   });
 });
