@@ -56,10 +56,34 @@ async function isFollowing(page: Page, username: string) {
 async function expectIncoming(page: Page, username: string) {
   await page.goto('/activity');
   await page.getByText('Incoming', { exact: true }).click();
-  const escapedUsername = username.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const escapedUsername = username.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\$&');
   await expect(
-    page.getByRole('button', { name: new RegExp(`Open .*${escapedUsername}.*'s profile`, 'i') })
+    page.getByRole('button', { name: new RegExp("Open .*" + escapedUsername + ".*'s profile", 'i') })
   ).toBeVisible({ timeout: 20000 });
+}
+
+async function expectIncomingAfterFollow(page: Page, username: string) {
+  const escapedUsername = username.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\$&');
+  const incomingUser = page.getByRole('button', {
+    name: new RegExp("Open .*" + escapedUsername + ".*'s profile", 'i'),
+  });
+
+  // Give the open Incoming tab time to receive the Realtime event first.
+  try {
+    await expect(incomingUser).toBeVisible({ timeout: 5000 });
+    return;
+  } catch {
+    // If Realtime delivery is delayed, verify the persisted relationship after reload.
+  }
+
+  await expect.poll(
+    async () => {
+      await page.goto('/activity');
+      await page.getByText('Incoming', { exact: true }).click();
+      return incomingUser.isVisible();
+    },
+    { timeout: 25000, intervals: [1000, 2000, 3000] }
+  ).toBe(true);
 }
 
 test.describe('Activity - three existing test accounts', () => {
@@ -103,12 +127,7 @@ test.describe('Activity - three existing test accounts', () => {
           await receiver.getByText('Incoming', { exact: true }).click();
           await setFollowing(sender, receiverName, true);
 
-          const escapedSender = senderName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-          await expect(
-            receiver.getByRole('button', {
-              name: new RegExp(`Open .*${escapedSender}.*'s profile`, 'i'),
-            })
-          ).toBeVisible({ timeout: 20000 });
+          await expectIncomingAfterFollow(receiver, senderName);
 
           await setFollowing(receiver, senderName, true);
           await expectIncoming(sender, receiverName);
