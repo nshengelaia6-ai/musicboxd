@@ -82,7 +82,7 @@ test.describe('Monthly Favs - account isolation and lifecycle', () => {
       await accountA.page.getByText('Edit', { exact: true }).click();
       await accountA.page.getByPlaceholder('Add a note about this song...').fill(updatedNote);
       await accountA.page.getByRole('button', { name: 'Save Changes' }).click();
-      await expect(accountA.page.getByText(updatedNote, { exact: true })).toBeVisible();
+      await expect(accountA.page.getByText(updatedNote, { exact: true }).first()).toBeVisible();
 
       // Replace the song in the same slot.
       await accountA.page.getByRole('button', { name: 'Open monthly favorite 1' }).click();
