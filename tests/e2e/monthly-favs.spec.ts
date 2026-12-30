@@ -20,7 +20,9 @@ const accounts = [
 
 const originalTrack = 'Get Lucky';
 const replacementTrack = 'Instant Crush';
+const initialNote = 'initial monthly test note';
 const updatedNote = 'updated monthly fav test';
+const testNotes = [initialNote, updatedNote];
 
 async function signIn(browser: Browser, email: string, password: string) {
   const context = await browser.newContext();
@@ -35,6 +37,27 @@ async function signIn(browser: Browser, email: string, password: string) {
   return { context, page };
 }
 
+/**
+ * Remove only a Monthly Fav created by this E2E test.
+ * Never delete an arbitrary favorite or any historical archive entry.
+ */
+async function removeTestFavoriteIfPresent(page: Page) {
+  await page.goto('/');
+  const testNote = page.getByText(
+    (value) => testNotes.includes(value),
+  ).first();
+
+  if (await testNote.count() === 0) {
+    return;
+  }
+
+  await page.getByRole('button', { name: 'Open monthly favorite 1' }).click();
+  await page.getByText('Remove song', { exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Add monthly favorite 1' })).toBeVisible({
+    timeout: 15000,
+  });
+}
+
 async function addTrack(page: Page, query: string, note: string) {
   await page.getByRole('button', { name: 'Add monthly favorite 1' }).click();
   const search = page.getByPlaceholder('Search songs...');
@@ -47,16 +70,6 @@ async function addTrack(page: Page, query: string, note: string) {
   await page.getByRole('button', { name: 'Save Favorite' }).click();
   await expect(page.getByRole('button', { name: 'Open monthly favorite 1' })).toBeVisible();
   await expect(page.getByText(query, { exact: false }).first()).toBeVisible();
-}
-
-async function removeFirstFavorite(page: Page) {
-  await page.goto('/');
-  const favoriteButton = page.getByRole('button', { name: 'Open monthly favorite 1' });
-  if (await favoriteButton.count()) {
-    await favoriteButton.click();
-    await page.getByText('Remove song', { exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Add monthly favorite 1' })).toBeVisible({ timeout: 15000 });
-  }
 }
 
 test.describe('Monthly Favs - account isolation and lifecycle', () => {
@@ -74,9 +87,14 @@ test.describe('Monthly Favs - account isolation and lifecycle', () => {
       const accountA = await signIn(browser, accounts[0].email!, accounts[0].password!);
       sessions.push(accountA);
 
-      // The current-month slots were confirmed empty before this test.
+      // Recover safely from a leftover created by this same E2E test.
+      await removeTestFavoriteIfPresent(accountA.page);
+      await expect(accountA.page.getByRole('button', { name: 'Add monthly favorite 1' })).toBeVisible({
+        timeout: 15000,
+      });
+
       accountAFavoriteCreated = true;
-      await addTrack(accountA.page, originalTrack, 'initial monthly test note');
+      await addTrack(accountA.page, originalTrack, initialNote);
 
       // Edit the note without changing the selected track.
       await accountA.page.getByRole('button', { name: 'Open monthly favorite 1' }).click();
@@ -117,13 +135,12 @@ test.describe('Monthly Favs - account isolation and lifecycle', () => {
         await expect(session.page.getByText(replacementTrack, { exact: true })).toHaveCount(0);
       }
 
-      // Remove the test favorite and verify the slot is empty again.
-      await removeFirstFavorite(accountA.page);
+      await removeTestFavoriteIfPresent(accountA.page);
       accountAFavoriteCreated = false;
     } finally {
-      // Best-effort cleanup keeps the existing test accounts unchanged.
       if (accountAFavoriteCreated && sessions[0]) {
-        await removeFirstFavorite(sessions[0].page).catch(() => {});
+        // Do not hide cleanup failures; they must be visible in the test report.
+        await removeTestFavoriteIfPresent(sessions[0].page);
       }
       await Promise.all(
         sessions.map((session) => session.context.close().catch(() => {}))
