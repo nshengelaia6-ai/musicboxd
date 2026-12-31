@@ -28,7 +28,19 @@ async function loadFriendActivityRows(friendIds: string[]) {
     .limit(300);
 
   if (error) throw error;
-  return data || [];
+  const loggedKeys = new Set(
+    (data || [])
+      .filter((entry: any) => entry.activity_type === 'listened' && entry.data?.source === 'review_log')
+      .map((entry: any) => `${entry.user_id}:${entry.data?.type || 'album'}:${entry.item_key}`)
+  );
+  return (data || []).filter((entry: any) => {
+    if (entry.activity_type === 'listened') return entry.data?.source === 'review_log';
+    if (entry.activity_type === 'reviewed') {
+      const key = `${entry.user_id}:${entry.data?.type || 'album'}:${entry.item_key}`;
+      return !loggedKeys.has(key);
+    }
+    return true;
+  });
 }
 
 export default function FriendsMusicScreen() {
