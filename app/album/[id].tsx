@@ -915,7 +915,7 @@ export default function AlbumPage() {
             </View>
           )}
 
-          <View style={styles.sheetCard}>
+          <ScrollView style={styles.sheetCard} contentContainerStyle={styles.sheetCardContent} showsVerticalScrollIndicator={false}>
           <View style={styles.sheetActions}>
             <TouchableOpacity
               style={styles.actionBtn}
@@ -1058,7 +1058,7 @@ export default function AlbumPage() {
             <Text style={styles.menuText}>Share</Text>
           </TouchableOpacity>
 
-          </View>
+          </ScrollView>
           <TouchableOpacity
             style={styles.doneBtn}
             onPress={() => setMenuVisible(false)}
@@ -1673,11 +1673,17 @@ const styles = StyleSheet.create({
     paddingTop: 0,
     paddingBottom: 28,
     maxHeight: '92%',
+    flexDirection: 'column',
   },
   sheetCard: {
     backgroundColor: '#303D4B',
     borderRadius: 23,
     overflow: 'hidden',
+    flexShrink: 1,
+    minHeight: 0,
+  },
+  sheetCardContent: {
+    paddingBottom: 2,
   },
   menuHeading: { alignItems: 'center', paddingHorizontal: 24, paddingTop: 0, paddingBottom: 36 },
   menuHeadingTitle: { color: '#FFFFFF', fontSize: 18, lineHeight: 23, fontWeight: '200', textAlign: 'center' },
