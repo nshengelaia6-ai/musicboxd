@@ -1063,15 +1063,6 @@ if (Array.isArray(sourceAlbums)) {
               <Text style={styles.sheetOptionText}>Privacy & Settings</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity
-              style={styles.sheetOption}
-              onPress={() => {
-                setShowSettings(false);
-                router.push('/customize' as any);
-              }}
-            >
-              <Text style={styles.sheetOptionText}>Customize</Text>
-            </TouchableOpacity>
 
             <TouchableOpacity
               style={styles.sheetOption}
