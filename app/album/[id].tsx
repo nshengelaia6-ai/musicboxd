@@ -1026,38 +1026,6 @@ export default function AlbumPage() {
             <Text style={styles.menuText}>Share with friends</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity
-            style={styles.menuItem}
-            onPress={async () => {
-              setMenuVisible(false);
-              await shareMusicItem({
-                id: album.id,
-                type: 'album',
-                name: album.name,
-                artist: album.artists?.[0]?.name,
-                cover: album.images?.[0]?.url,
-              });
-            }}
-          >
-            <Text style={styles.menuText}>Share to Instagram Stories</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.menuItem}
-            onPress={async () => {
-              setMenuVisible(false);
-              await shareMusicItem({
-                id: album.id,
-                type: 'album',
-                name: album.name,
-                artist: album.artists?.[0]?.name,
-                cover: album.images?.[0]?.url,
-              });
-}}
-          >
-            <Text style={styles.menuText}>Share</Text>
-          </TouchableOpacity>
-
           </ScrollView>
           <TouchableOpacity
             style={styles.doneBtn}
