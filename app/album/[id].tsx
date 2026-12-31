@@ -1671,9 +1671,9 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
     paddingHorizontal: 16,
     paddingTop: 0,
-    paddingBottom: 28,
-    height: '92%',
-    maxHeight: '92%',
+    paddingBottom: 12,
+    height: '100%',
+    maxHeight: '100%',
     flexDirection: 'column',
   },
   sheetCard: {
