@@ -342,6 +342,7 @@ export default function ReviewPage() {
         rating: Number(rating) || 0,
         date: savedAt,
         review: String(review || '').trim(),
+        source: 'review_log',
       });
 
       await AsyncStorage.setItem('review_saved_notification', JSON.stringify({ time: Date.now() }));
