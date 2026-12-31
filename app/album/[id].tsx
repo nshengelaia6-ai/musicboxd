@@ -609,7 +609,7 @@ export default function AlbumPage() {
     }
 
     const activityType = kind === 'liked' ? 'liked' : kind === 'listened' ? 'listened' : 'wants_to_listen';
-    if (next) {
+    if (kind === 'wantToListen' && next) {
       await recordActivity(activityType, String(album.id), item);
     } else if (kind !== 'listened') {
       const { data: { user } } = await supabase.auth.getUser();
@@ -645,7 +645,6 @@ export default function AlbumPage() {
 
     item.rating = rating;
     await AsyncStorage.setItem('listened', JSON.stringify(list));
-    await recordActivity('listened', String(selectedTrack.id), { ...item, review: '' });
   }
 
   return (
@@ -1106,7 +1105,6 @@ export default function AlbumPage() {
                       rating: trackRating,
                       date: new Date().toISOString(),
                     });
-                    await recordActivity('listened', selectedTrack.id, list[0]);
 }
                 } else {
                   const idx = list.findIndex(
@@ -1149,7 +1147,6 @@ export default function AlbumPage() {
                       albumId: album?.id,
                       date: new Date().toISOString(),
                     });
-                    await recordActivity('liked', selectedTrack.id, list[0]);
 }
                 } else {
                   const idx = list.findIndex(
