@@ -1672,6 +1672,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 0,
     paddingBottom: 28,
+    height: '92%',
     maxHeight: '92%',
     flexDirection: 'column',
   },
@@ -1679,7 +1680,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#303D4B',
     borderRadius: 23,
     overflow: 'hidden',
-    flexShrink: 1,
+    flex: 1,
     minHeight: 0,
   },
   sheetCardContent: {
