@@ -770,6 +770,7 @@ export default function TrackPage() {
         <Pressable style={styles.menuOverlay} onPress={() => setMenuVisible(false)} />
         <View style={styles.menuSheet}>
           <View style={styles.menuHandle} />
+          <ScrollView style={styles.menuScroll} showsVerticalScrollIndicator={false}>
           <View style={styles.menuItemHeader}>
             {cover ? <Image source={{ uri: cover }} style={styles.menuCover} /> : null}
             <View style={{ flex: 1 }}>
@@ -811,6 +812,7 @@ export default function TrackPage() {
           <TouchableOpacity style={styles.menuRow} onPress={() => void openLists()}><Text style={styles.menuRowText}>Add to lists</Text><Text style={styles.menuChevron}>›</Text></TouchableOpacity>
           <TouchableOpacity style={styles.menuRow} onPress={() => void openFriendShare()}><Text style={styles.menuRowText}>Share with friends</Text><Text style={styles.menuChevron}>›</Text></TouchableOpacity>
           <TouchableOpacity style={styles.menuRow} onPress={() => { setMenuVisible(false); void shareMusicItem({ id: String(track.id), type: 'track', name: track.name, artist, cover: cover || '' }); }}><Text style={styles.menuRowText}>Share</Text><Text style={styles.menuChevron}>›</Text></TouchableOpacity>
+          </ScrollView>
           <TouchableOpacity style={styles.menuDone} onPress={() => setMenuVisible(false)}><Text style={styles.menuDoneText}>Done</Text></TouchableOpacity>
         </View>
       </Modal>
@@ -929,7 +931,8 @@ const styles = StyleSheet.create({
   heroMenuButton: { width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(8, 10, 12, 0.58)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' },
   heroDots: { color: '#E2E5E8', fontSize: 12, lineHeight: 16, letterSpacing: 1, fontWeight: '200' },
   menuOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.62)' },
-  menuSheet: { backgroundColor: '#1C1C1E', paddingHorizontal: 20, paddingTop: 12, paddingBottom: 28, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
+  menuSheet: { backgroundColor: '#1C1C1E', paddingHorizontal: 20, paddingTop: 12, paddingBottom: 28, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '90%' },
+  menuScroll: { flexShrink: 1 },
   menuHandle: { width: 38, height: 4, borderRadius: 2, backgroundColor: '#555', alignSelf: 'center', marginBottom: 18 },
   menuItemHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 20 },
   menuCover: { width: 48, height: 48, borderRadius: 5 },
