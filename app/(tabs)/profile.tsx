@@ -1053,29 +1053,6 @@ if (Array.isArray(sourceAlbums)) {
               ))}
             </View>
 
-            <View
-              style={{
-                marginTop: 18,
-                marginBottom: 6,
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-              }}
-            >
-              <Text style={[styles.settingsLabel, { letterSpacing: 1.2 }]}>ARCHIVES</Text>
-              <TouchableOpacity
-                onPress={() => {
-                  setShowSettings(false);
-                  router.push('/monthly-favs-archive' as any);
-                }}
-                style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 6 }}
-                accessibilityRole="button"
-              >
-                <Text style={styles.sheetOptionText}>Monthly Favs Archive</Text>
-                <Text style={{ color: '#777', fontSize: 18, marginLeft: 8 }}>›</Text>
-              </TouchableOpacity>
-            </View>
-
             <TouchableOpacity
               style={styles.sheetOption}
               onPress={() => {
@@ -1094,6 +1071,17 @@ if (Array.isArray(sourceAlbums)) {
               }}
             >
               <Text style={styles.sheetOptionText}>Customize</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.sheetOption}
+              onPress={() => {
+                setShowSettings(false);
+                router.push('/monthly-favs-archive' as any);
+              }}
+              accessibilityRole="button"
+            >
+              <Text style={styles.sheetOptionText}>Monthly Favs Archive</Text>
             </TouchableOpacity>
 
             {saveProfileError ? (
