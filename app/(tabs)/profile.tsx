@@ -311,8 +311,21 @@ export default function Profile() {
             }
           }
 
-          // Recently Active shows likes and written reviews, not rating-only listening logs.
-          const visibleActivityRows = activityRows.filter((entry: any) => entry.activity_type !== 'listened');
+          // Only explicit Review or Log saves appear in Recently Active.
+          // Three-dot Listen and Like actions stay in their collections, not the activity feed.
+          const loggedKeys = new Set(
+            activityRows
+              .filter((entry: any) => entry.activity_type === 'listened' && entry.data?.source === 'review_log')
+              .map((entry: any) => `${entry.data?.type || 'album'}:${entry.item_key}`)
+          );
+          const visibleActivityRows = activityRows.filter((entry: any) => {
+            if (entry.activity_type === 'liked') return false;
+            if (entry.activity_type === 'listened') return entry.data?.source === 'review_log';
+            if (entry.activity_type === 'reviewed') {
+              return !loggedKeys.has(`${entry.data?.type || 'album'}:${entry.item_key}`);
+            }
+            return true;
+          });
           const cloudItems = visibleActivityRows.map((entry: any) => {
             const data = entry.data || {};
             const artists = Array.isArray(data.artists)
