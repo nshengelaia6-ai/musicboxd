@@ -44,7 +44,7 @@ export default function UpcomingReleasesPage() {
             title: item.title || 'Untitled album',
             date: item['first-release-date'],
             artist: (item['artist-credit'] || [])
-              .map((credit: any) => typeof credit === 'string' ? credit : credit.name || credit.artist?.name || '')
+              .map((credit: any) => typeof credit === 'string' ? credit : `${credit.name || credit.artist?.name || ''}${credit.joinphrase || ''}`)
               .join('')
               .trim() || 'Unknown artist',
           }))
