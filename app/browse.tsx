@@ -12,11 +12,22 @@ const decades = Array.from({ length: 16 }, (_, index) => {
 
 export default function BrowsePage() {
   const router = useRouter();
-  const { category } = useLocalSearchParams<{ category?: string }>();
+  const { category, decade } = useLocalSearchParams<{ category?: string; decade?: string }>();
+  const selectedDecade = Array.isArray(decade) ? decade[0] : decade;
+  const decadeStart = selectedDecade ? Number(selectedDecade) : null;
   const title = category || 'Browse';
   const options = useMemo(() => {
     switch (category) {
       case 'Release Date':
+        if (decadeStart !== null && Number.isInteger(decadeStart)) {
+          return [
+            { label: 'Any', query: `year:${decadeStart}-${decadeStart + 9}` },
+            ...Array.from({ length: 10 }, (_, index) => {
+              const year = decadeStart + index;
+              return { label: String(year), query: `year:${year}` };
+            }),
+          ];
+        }
         return [
           { label: 'All', query: '__all__' },
           { label: 'Upcoming', query: '__upcoming__' },
@@ -42,7 +53,7 @@ export default function BrowsePage() {
       default:
         return [];
     }
-  }, [category]);
+  }, [category, decadeStart]);
 
   function choose(query: string) {
     if (query === '__all__') {
@@ -54,9 +65,18 @@ export default function BrowsePage() {
       pathname: '/(tabs)/search',
       params: {
         browseQuery: query === '__upcoming__' ? 'upcoming releases' : query,
-        browseType: category === 'Release Date' ? 'album' : 'track',
+        browseType: 'track',
       },
     } as any);
+  }
+
+  function openOption(option: { label: string; query: string }) {
+    if (category === 'Release Date' && !selectedDecade && /^year:\\d{4}-\\d{4}$/.test(option.query)) {
+      const start = Number(option.query.match(/\\d{4}/)?.[0]);
+      router.push({ pathname: '/browse', params: { category: 'Release Date', decade: String(start) } } as any);
+      return;
+    }
+    choose(option.query);
   }
 
   return (
@@ -67,10 +87,10 @@ export default function BrowsePage() {
         </Pressable>
         <Text style={styles.title}>{title}</Text>
       </View>
-      <Text style={styles.label}>{category === 'Release Date' ? 'YEAR' : 'BROWSE'}</Text>
+      <Text style={styles.label}>{category === 'Release Date' ? (selectedDecade ? 'SELECT YEAR' : 'RELEASE DECADE') : 'BROWSE'}</Text>
       <ScrollView style={styles.scrollArea} contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
         {options.map((option) => (
-          <Pressable key={option.label} style={styles.row} onPress={() => choose(option.query)}>
+          <Pressable key={option.label} style={styles.row} onPress={() => openOption(option)}>
             <Text style={styles.rowText}>{option.label}</Text>
             <Text style={styles.chevron}>›</Text>
           </Pressable>
