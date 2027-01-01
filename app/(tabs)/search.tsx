@@ -321,6 +321,7 @@ combinedResults.sort(
     const selectedQuery = Array.isArray(browseQuery) ? browseQuery[0] : browseQuery;
     const selectedType = (Array.isArray(browseType) ? browseType[0] : browseType) === 'album' ? 'album' : 'track';
     if (!selectedQuery) return;
+    setSearchActivated(true);
     setTab('music');
     setMusicType(selectedType);
 
