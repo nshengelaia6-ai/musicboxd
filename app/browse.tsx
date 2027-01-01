@@ -88,7 +88,7 @@ const styles = StyleSheet.create({
   title: { color: '#FFFFFF', fontSize: 24, fontWeight: '500', letterSpacing: -0.3 },
   label: { color: '#99AABB', fontSize: 11, letterSpacing: 1.1, marginBottom: 8 },
   scrollArea: { flex: 1, minHeight: 0 },
-  list: { paddingBottom: 48 },
+  list: { paddingBottom: 96 },
   row: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#2C3440' },
   rowText: { color: '#DDEEFF', fontSize: 14 },
   chevron: { color: '#667788', fontSize: 22 },
