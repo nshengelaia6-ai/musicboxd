@@ -71,8 +71,8 @@ export default function BrowsePage() {
   }
 
   function openOption(option: { label: string; query: string }) {
-    if (category === 'Release Date' && !selectedDecade && /^year:\\d{4}-\\d{4}$/.test(option.query)) {
-      const start = Number(option.query.match(/\\d{4}/)?.[0]);
+    if (category === 'Release Date' && !selectedDecade && /^year:\d{4}-\d{4}$/.test(option.query)) {
+      const start = Number(option.query.match(/\d{4}/)?.[0]);
       router.push({ pathname: '/browse', params: { category: 'Release Date', decade: String(start) } } as any);
       return;
     }
