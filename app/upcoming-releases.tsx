@@ -65,7 +65,7 @@ export default function UpcomingReleasesPage() {
       ) : (
         <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
           {albums.map((album) => (
-            <View key={album.id} style={styles.albumRow}>
+            <View key={album.id} style={styles.albumCard}>
               <Image
                 source={{ uri: `https://coverartarchive.org/release-group/${album.id}/front-250` }}
                 style={styles.cover}
@@ -88,10 +88,10 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 26 },
   back: { color: '#FFFFFF', fontSize: 34, lineHeight: 38 },
   title: { color: '#FFFFFF', fontSize: 24, fontWeight: '500', letterSpacing: -0.3 },
-  list: { paddingBottom: 100 },
-  albumRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 11, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#2C3440' },
-  cover: { width: 68, height: 68, borderRadius: 3, backgroundColor: '#2C3440' },
-  albumInfo: { flex: 1, gap: 4 },
+  list: { paddingBottom: 100, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
+  albumCard: { width: '23%', paddingVertical: 10, gap: 8 },
+  cover: { width: '100%', aspectRatio: 1, borderRadius: 3, backgroundColor: '#2C3440' },
+  albumInfo: { width: '100%', gap: 4 },
   albumTitle: { color: '#FFFFFF', fontSize: 14, fontWeight: '600' },
   artist: { color: '#99AABB', fontSize: 12 },
   date: { color: '#00E054', fontSize: 11, marginTop: 2 },
