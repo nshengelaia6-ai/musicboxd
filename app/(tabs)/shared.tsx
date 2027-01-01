@@ -2,7 +2,7 @@
 import { useAppTheme } from '@/context/ThemeContext';
 import { supabase } from '@/utils/supabase';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -90,6 +90,7 @@ export default function Shared() {
   const router = useRouter();
   const { backgroundColor } = useAppTheme();
   const { width, height } = useWindowDimensions();
+  const realtimeChannelId = useId();
 
   const storyListRef = useRef<FlatList<any>>(null);
   const [sharedSongs, setSharedSongs] = useState<any[]>([]);
@@ -167,7 +168,7 @@ export default function Shared() {
 
   useEffect(() => {
     const channel = supabase
-      .channel('shared-music-live')
+      .channel(`shared-music-live-${realtimeChannelId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'shared_songs' }, () => {
         void loadShared(false);
       })
@@ -179,7 +180,7 @@ export default function Shared() {
       })
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
-  }, [loadShared]);
+  }, [loadShared, realtimeChannelId]);
 
   async function toggleLike(item: any, index: number) {
     const key = String(item.id || `${item.itemId || item.name}-${index}`);
