@@ -56,6 +56,11 @@ export default function BrowsePage() {
   }, [category, decadeStart]);
 
   function choose(query: string) {
+    if (query === '__upcoming__') {
+      router.push('/upcoming-releases' as any);
+      return;
+    }
+
     if (query === '__all__') {
       router.replace({ pathname: '/(tabs)/search', params: {} } as any);
       return;
@@ -64,7 +69,7 @@ export default function BrowsePage() {
     router.replace({
       pathname: '/(tabs)/search',
       params: {
-        browseQuery: query === '__upcoming__' ? 'upcoming releases' : query,
+        browseQuery: query,
         browseType: 'track',
       },
     } as any);
