@@ -68,7 +68,7 @@ export default function BrowsePage() {
         <Text style={styles.title}>{title}</Text>
       </View>
       <Text style={styles.label}>{category === 'Release Date' ? 'YEAR' : 'BROWSE'}</Text>
-      <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
+      <ScrollView style={styles.scrollArea} contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
         {options.map((option) => (
           <Pressable key={option.label} style={styles.row} onPress={() => choose(option.query)}>
             <Text style={styles.rowText}>{option.label}</Text>
@@ -87,7 +87,8 @@ const styles = StyleSheet.create({
   back: { color: '#FFFFFF', fontSize: 34, lineHeight: 38 },
   title: { color: '#FFFFFF', fontSize: 24, fontWeight: '500', letterSpacing: -0.3 },
   label: { color: '#99AABB', fontSize: 11, letterSpacing: 1.1, marginBottom: 8 },
-  list: { paddingBottom: 36 },
+  scrollArea: { flex: 1, minHeight: 0 },
+  list: { paddingBottom: 48 },
   row: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#2C3440' },
   rowText: { color: '#DDEEFF', fontSize: 14 },
   chevron: { color: '#667788', fontSize: 22 },
