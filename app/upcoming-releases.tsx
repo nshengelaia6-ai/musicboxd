@@ -70,10 +70,7 @@ export default function UpcomingReleasesPage() {
         <Pressable onPress={() => router.back()} hitSlop={12}>
           <Text style={styles.back}>‹</Text>
         </Pressable>
-        <View>
-          <Text style={styles.title}>Upcoming</Text>
-          <Text style={styles.subtitle}>ALBUMS · NEXT 12 MONTHS</Text>
-        </View>
+        <Text style={styles.title}>Upcoming</Text>
       </View>
 
       {loading ? (
@@ -116,7 +113,6 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 26 },
   back: { color: '#FFFFFF', fontSize: 34, lineHeight: 38 },
   title: { color: '#FFFFFF', fontSize: 24, fontWeight: '500', letterSpacing: -0.3 },
-  subtitle: { color: '#99AABB', fontSize: 10, letterSpacing: 1.1, marginTop: 4 },
   list: { paddingBottom: 100 },
   albumRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 11, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#2C3440' },
   cover: { width: 68, height: 68, borderRadius: 3, backgroundColor: '#2C3440' },
