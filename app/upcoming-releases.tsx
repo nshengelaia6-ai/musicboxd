@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { supabase } from '../utils/supabase';
 
 type UpcomingAlbum = {
   id: string;
@@ -20,41 +21,15 @@ export default function UpcomingReleasesPage() {
 
     async function loadUpcomingAlbums() {
       try {
-        const today = new Date();
-        const startDate = today.toISOString().slice(0, 10);
-        const end = new Date(today);
-        end.setFullYear(end.getFullYear() + 1);
-        const endDate = end.toISOString().slice(0, 10);
-        const query = `firstreleasedate:[${startDate} TO ${endDate}] AND primarytype:album AND status:official`;
-        const url = `https://musicbrainz.org/ws/2/release-group/?query=${encodeURIComponent(query)}&fmt=json&limit=100`;
-
-        const response = await fetch(url, {
-          headers: { Accept: 'application/json' },
-        });
-
-        if (!response.ok) {
-          throw new Error('Could not load upcoming albums. Please try again later.');
+        const { data, error: functionError } = await supabase.functions.invoke('upcoming-releases');
+        if (functionError) throw functionError;
+        if (!data || !Array.isArray(data.albums)) {
+          throw new Error('The upcoming albums service returned an invalid response.');
         }
-
-        const data = await response.json();
-        const items = (data['release-groups'] || [])
-          .filter((item: any) => item['first-release-date'] && item['first-release-date'] >= startDate)
-          .map((item: any) => ({
-            id: item.id,
-            title: item.title || 'Untitled album',
-            date: item['first-release-date'],
-            artist: (item['artist-credit'] || [])
-              .map((credit: any) => typeof credit === 'string' ? credit : `${credit.name || credit.artist?.name || ''}${credit.joinphrase || ''}`)
-              .join('')
-              .trim() || 'Unknown artist',
-          }))
-          .sort((a: UpcomingAlbum, b: UpcomingAlbum) => a.date.localeCompare(b.date));
-
-        if (active) setAlbums(items);
+        if (active) setAlbums(data.albums);
       } catch (loadError) {
-        if (active) {
-          setError(loadError instanceof Error ? loadError.message : 'Could not load upcoming albums.');
-        }
+        console.error('Upcoming albums load failed:', loadError);
+        if (active) setError('Could not load upcoming albums. Please try again later.');
       } finally {
         if (active) setLoading(false);
       }
