@@ -6,6 +6,39 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
 
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function fetchMusicBrainz(url: string): Promise<Response> {
+  const maxAttempts = 4;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const response = await fetch(url, {
+      headers: {
+        Accept: "application/json",
+        "User-Agent": "Musicboxd/1.0 (https://github.com/nshengelaia6-ai/musicboxd)",
+      },
+    });
+
+    if (response.ok) return response;
+
+    const retryable = [429, 500, 502, 503, 504].includes(response.status);
+    if (!retryable || attempt === maxAttempts) return response;
+
+    const retryAfter = Number(response.headers.get("retry-after"));
+    const delay = Number.isFinite(retryAfter) && retryAfter > 0
+      ? Math.min(retryAfter * 1000, 10000)
+      : attempt * 1500;
+
+    console.warn(
+      `MusicBrainz returned ${response.status}; retrying in ${delay}ms (attempt ${attempt + 1}/${maxAttempts}).`,
+    );
+    await response.body?.cancel();
+    await sleep(delay);
+  }
+
+  throw new Error("MusicBrainz request exhausted its retry attempts.");
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -24,21 +57,15 @@ serve(async (req) => {
       limit: "100",
     });
 
-    const response = await fetch(
+    const response = await fetchMusicBrainz(
       `https://musicbrainz.org/ws/2/release-group/?${params.toString()}`,
-      {
-        headers: {
-          Accept: "application/json",
-          "User-Agent": "Musicboxd/1.0 (https://github.com/nshengelaia6-ai/musicboxd)",
-        },
-      },
     );
 
     if (!response.ok) {
       const details = await response.text();
-      console.error("MusicBrainz request failed:", response.status, details);
+      console.error("MusicBrainz request failed after retries:", response.status, details);
       return new Response(
-        JSON.stringify({ error: "The album database is temporarily unavailable." }),
+        JSON.stringify({ error: "The album database is temporarily unavailable. Please try again shortly." }),
         {
           status: 502,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
